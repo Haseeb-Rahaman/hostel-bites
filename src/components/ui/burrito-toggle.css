@@ -1,4 +1,4 @@
-.root {
+.hb-bt-root {
   --bt-scale: 0.4;
   position: relative;
   display: inline-block;
@@ -8,7 +8,7 @@
   flex-shrink: 0;
 }
 
-.input {
+.hb-bt-input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -19,11 +19,12 @@
   cursor: pointer;
 }
 
-.input:disabled {
+.hb-bt-input:disabled {
   cursor: not-allowed;
 }
 
-.wrap {
+.hb-bt-wrap {
+  display: block;
   width: 300px;
   height: 125px;
   border-radius: 75px;
@@ -36,7 +37,8 @@
   pointer-events: none;
 }
 
-.wrapper {
+.hb-bt-wrapper {
+  display: block;
   width: 110px;
   height: 110px;
   position: absolute;
@@ -47,9 +49,10 @@
   transition-delay: 1.25s;
 }
 
-.cheese,
-.lettuce,
-.tomatoes {
+.hb-bt-cheese,
+.hb-bt-lettuce,
+.hb-bt-tomatoes {
+  display: block;
   width: 80%;
   height: 80%;
   z-index: 1;
@@ -60,17 +63,18 @@
   overflow: hidden;
 }
 
-.cheese {
+.hb-bt-cheese {
   max-width: 65%;
 }
 
-.lettuce {
+.hb-bt-lettuce {
   transform: rotate(0deg);
   margin-top: -5px;
   filter: hue-rotate(40deg);
 }
 
-.tomato {
+.hb-bt-tomato {
+  display: block;
   position: absolute;
   width: 20px;
   height: 20px;
@@ -82,15 +86,15 @@
   transform: scale(0);
 }
 
-.tomato:nth-of-type(1) {
+.hb-bt-tomato:nth-of-type(1) {
   animation-delay: 0.1s;
 }
-.tomato:nth-of-type(2) {
+.hb-bt-tomato:nth-of-type(2) {
   left: 40px;
   top: 40px;
   animation-delay: 0.2s;
 }
-.tomato:nth-of-type(3) {
+.hb-bt-tomato:nth-of-type(3) {
   left: 50px;
   top: 20px;
   background:
@@ -98,7 +102,7 @@
     radial-gradient(circle at right, #e5242d 10px, rgba(255, 255, 255, 0) 10px);
   animation-delay: 0.3s;
 }
-.tomato:nth-of-type(4) {
+.hb-bt-tomato:nth-of-type(4) {
   left: 10px;
   top: 55px;
   background:
@@ -106,7 +110,7 @@
     radial-gradient(circle at right, #e5242d 10px, rgba(255, 255, 255, 0) 10px);
   animation-delay: 0.4s;
 }
-.tomato:nth-of-type(5) {
+.hb-bt-tomato:nth-of-type(5) {
   left: 45px;
   top: 55px;
   background:
@@ -115,7 +119,8 @@
   animation-delay: 0.5s;
 }
 
-.shred {
+.hb-bt-shred {
+  display: block;
   position: absolute;
   width: 5px;
   height: 5px;
@@ -127,53 +132,54 @@
   transform: translateY(-150px);
 }
 
-.shred:nth-of-type(1n) {
+.hb-bt-shred:nth-of-type(1n) {
   border-radius: 0 100% 0 0;
   border-color: rgba(255, 255, 255, 0) #ffc635 rgba(255, 255, 255, 0) rgba(255, 255, 255, 0);
   left: 17px;
   margin-top: 5px;
 }
-.shred:nth-of-type(2n) {
+.hb-bt-shred:nth-of-type(2n) {
   border-radius: 0 100% 0 0;
   border-color: rgba(255, 255, 255, 0) #ffc635 rgba(255, 255, 255, 0) rgba(255, 255, 255, 0);
   left: 35px;
   margin-top: 5px;
 }
-.shred:nth-of-type(3n) {
+.hb-bt-shred:nth-of-type(3n) {
   border-radius: 100% 0 0 0;
   border-color: #ffc635 rgba(255, 255, 255, 0) rgba(255, 255, 255, 0) rgba(255, 255, 255, 0);
   left: 50px;
   margin-top: -2px;
 }
-.shred:nth-of-type(4n) {
+.hb-bt-shred:nth-of-type(4n) {
   border-radius: 0 0 0 100%;
   border-color: rgba(255, 255, 255, 0) rgba(255, 255, 255, 0) rgba(255, 255, 255, 0) #ffc635;
   left: 65px;
 }
-.shred:nth-of-type(5n) {
+.hb-bt-shred:nth-of-type(5n) {
   border-radius: 100% 0 0 0;
   border-color: #ffc635 rgba(255, 255, 255, 0) rgba(255, 255, 255, 0) rgba(255, 255, 255, 0);
   left: 30px;
   margin-top: 5px;
 }
-.shred:nth-of-type(6n) {
+.hb-bt-shred:nth-of-type(6n) {
   border-radius: 0 100% 0 0;
   border-color: rgba(255, 255, 255, 0) #ffc635 rgba(255, 255, 255, 0) rgba(255, 255, 255, 0);
   left: 5px;
   margin-top: -5px;
 }
-.shred:nth-of-type(7n) {
+.hb-bt-shred:nth-of-type(7n) {
   border-radius: 100% 0 0 0;
   border-color: #ffc635 rgba(255, 255, 255, 0) rgba(255, 255, 255, 0) rgba(255, 255, 255, 0);
   left: 46px;
   margin-top: -2px;
 }
 
-.lettuce .shred {
+.hb-bt-lettuce .hb-bt-shred {
   opacity: 0.5;
 }
 
-.beans {
+.hb-bt-beans {
+  display: block;
   width: 80%;
   height: 80%;
   z-index: 1;
@@ -187,7 +193,7 @@
   transition-delay: 2s;
 }
 
-.beans::before {
+.hb-bt-beans::before {
   content: '';
   position: absolute;
   width: 5px;
@@ -216,7 +222,7 @@
   transition-delay: 0.2s;
 }
 
-.beans::after {
+.hb-bt-beans::after {
   content: '';
   position: absolute;
   width: 95%;
@@ -230,7 +236,8 @@
   transition: 0.4s ease-in-out;
 }
 
-.tortilla {
+.hb-bt-tortilla {
+  display: block;
   position: absolute;
   width: 100%;
   height: 100%;
@@ -243,12 +250,13 @@
   transform-origin: 100% 50%;
 }
 
-.tortilla:nth-of-type(2) {
+.hb-bt-tortilla:nth-of-type(2) {
   z-index: 2;
   background: rgba(255, 255, 255, 0);
 }
 
-.roll {
+.hb-bt-roll {
+  display: block;
   position: absolute;
   width: 150%;
   height: 100%;
@@ -261,16 +269,16 @@
 }
 
 /* Checked animations */
-.input:checked ~ .wrap .wrapper {
+.hb-bt-input:checked ~ .hb-bt-wrap .hb-bt-wrapper {
   transform: translateX(175px);
 }
 
-.input:checked ~ .wrap .beans {
-  animation: beanroll 2.5s ease-in-out 1 forwards;
+.hb-bt-input:checked ~ .hb-bt-wrap .hb-bt-beans {
+  animation: hbBtBeanroll 2.5s ease-in-out 1 forwards;
   opacity: 0;
 }
 
-.input:checked ~ .wrap .beans::before {
+.hb-bt-input:checked ~ .hb-bt-wrap .hb-bt-beans::before {
   box-shadow:
     10px 5px #826343,
     5px -10px #826343,
@@ -288,37 +296,37 @@
     60px -52px #826343;
 }
 
-.input:checked ~ .wrap .beans::after {
+.hb-bt-input:checked ~ .hb-bt-wrap .hb-bt-beans::after {
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
 }
 
-.input:checked ~ .wrap .tortilla {
-  animation: rollup 2.5s ease-in-out 1 forwards;
+.hb-bt-input:checked ~ .hb-bt-wrap .hb-bt-tortilla {
+  animation: hbBtRollup 2.5s ease-in-out 1 forwards;
 }
 
-.input:checked ~ .wrap .tortilla .roll {
-  animation: rollup2 2.5s ease-in-out 1 forwards;
+.hb-bt-input:checked ~ .hb-bt-wrap .hb-bt-tortilla .hb-bt-roll {
+  animation: hbBtRollup2 2.5s ease-in-out 1 forwards;
 }
 
-.input:checked ~ .wrap .cheese,
-.input:checked ~ .wrap .lettuce,
-.input:checked ~ .wrap .tomatoes {
-  animation: beanroll 2.5s ease-in-out 1 forwards;
+.hb-bt-input:checked ~ .hb-bt-wrap .hb-bt-cheese,
+.hb-bt-input:checked ~ .hb-bt-wrap .hb-bt-lettuce,
+.hb-bt-input:checked ~ .hb-bt-wrap .hb-bt-tomatoes {
+  animation: hbBtBeanroll 2.5s ease-in-out 1 forwards;
 }
 
-.input:checked ~ .wrap .cheese .shred {
-  animation: cheesedrop 2.5s ease-out 1 forwards;
+.hb-bt-input:checked ~ .hb-bt-wrap .hb-bt-cheese .hb-bt-shred {
+  animation: hbBtCheesedrop 2.5s ease-out 1 forwards;
 }
 
-.input:checked ~ .wrap .lettuce .shred {
-  animation: lettucedrop 2.5s ease-out 1 forwards;
+.hb-bt-input:checked ~ .hb-bt-wrap .hb-bt-lettuce .hb-bt-shred {
+  animation: hbBtLettucedrop 2.5s ease-out 1 forwards;
 }
 
-.input:checked ~ .wrap .tomatoes .tomato {
-  animation: grow 2.5s ease-out 1 forwards;
+.hb-bt-input:checked ~ .hb-bt-wrap .hb-bt-tomatoes .hb-bt-tomato {
+  animation: hbBtGrow 2.5s ease-out 1 forwards;
 }
 
-@keyframes grow {
+@keyframes hbBtGrow {
   0%,
   20%,
   30% {
@@ -333,7 +341,7 @@
   }
 }
 
-@keyframes cheesedrop {
+@keyframes hbBtCheesedrop {
   0% {
     transform: translateY(-150px);
   }
@@ -343,7 +351,7 @@
   }
 }
 
-@keyframes lettucedrop {
+@keyframes hbBtLettucedrop {
   0% {
     transform: translateY(-150px);
   }
@@ -353,7 +361,7 @@
   }
 }
 
-@keyframes beanroll {
+@keyframes hbBtBeanroll {
   0% {
     clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
   }
@@ -371,7 +379,7 @@
   }
 }
 
-@keyframes rollup {
+@keyframes hbBtRollup {
   0% {
     transform: scaleX(1);
     border-radius: 100% / 100%;
@@ -393,7 +401,7 @@
   }
 }
 
-@keyframes rollup2 {
+@keyframes hbBtRollup2 {
   0%,
   50% {
     transform: translateX(-100%) scaleX(1);

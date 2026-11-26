@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import styles from './burrito-toggle.module.css';
+import './burrito-toggle.css';
 
 const CHEESE_SHREDS = Array.from({ length: 35 }, (_, i) => i + 1);
 const LETTUCE_SHREDS = Array.from({ length: 35 }, (_, i) => i + 1);
@@ -22,7 +22,7 @@ export function BurritoToggle({
 }) {
   return (
     <span
-      className={styles.root}
+      className="hb-bt-root"
       style={{ '--bt-scale': scale } as React.CSSProperties}
     >
       <input
@@ -31,22 +31,22 @@ export function BurritoToggle({
         disabled={disabled}
         aria-label={ariaLabel}
         onChange={(e) => onChange(e.target.checked)}
-        className={styles.input}
+        className="hb-bt-input"
       />
-      <span className={styles.wrap} aria-hidden="true">
-        <span className={styles.wrapper}>
-          <span className={styles.tortilla}>
-            <span className={styles.roll} />
+      <span className="hb-bt-wrap" aria-hidden="true">
+        <span className="hb-bt-wrapper">
+          <span className="hb-bt-tortilla">
+            <span className="hb-bt-roll" />
           </span>
-          <span className={styles.tortilla}>
-            <span className={styles.roll} />
+          <span className="hb-bt-tortilla">
+            <span className="hb-bt-roll" />
           </span>
-          <span className={styles.beans} />
-          <span className={styles.cheese}>
+          <span className="hb-bt-beans" />
+          <span className="hb-bt-cheese">
             {CHEESE_SHREDS.map((i) => (
               <span
                 key={i}
-                className={styles.shred}
+                className="hb-bt-shred"
                 style={
                   i <= 25
                     ? {
@@ -59,11 +59,11 @@ export function BurritoToggle({
               />
             ))}
           </span>
-          <span className={styles.lettuce}>
+          <span className="hb-bt-lettuce">
             {LETTUCE_SHREDS.map((i) => (
               <span
                 key={i}
-                className={styles.shred}
+                className="hb-bt-shred"
                 style={{
                   top: `${i * 3}px`,
                   marginLeft: `${i / 2}px`,
@@ -72,9 +72,9 @@ export function BurritoToggle({
               />
             ))}
           </span>
-          <span className={styles.tomatoes}>
+          <span className="hb-bt-tomatoes">
             {TOMATOES.map((i) => (
-              <span key={i} className={styles.tomato} />
+              <span key={i} className="hb-bt-tomato" />
             ))}
           </span>
         </span>
@@ -82,4 +82,3 @@ export function BurritoToggle({
     </span>
   );
 }
-

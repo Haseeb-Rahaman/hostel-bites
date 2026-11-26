@@ -1,4 +1,4 @@
-.stage {
+.hb-pr-stage {
   position: relative;
   width: 100%;
   height: 100%;
@@ -8,13 +8,13 @@
   touch-action: none;
 }
 
-.canvas {
+.hb-pr-canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.hud {
+.hb-pr-hud {
   position: absolute;
   top: 16px;
   left: 18px;
@@ -23,12 +23,12 @@
   z-index: 2;
 }
 
-.fullScreen .hud {
+.hb-pr-fullscreen .hb-pr-hud {
   top: 24px;
   left: 28px;
 }
 
-.eyebrow {
+.hb-pr-eyebrow {
   margin-bottom: 4px;
   font-size: 10px;
   font-weight: 700;
@@ -37,11 +37,11 @@
   opacity: 0.82;
 }
 
-.fullScreen .eyebrow {
+.hb-pr-fullscreen .hb-pr-eyebrow {
   font-size: 11px;
 }
 
-.title {
+.hb-pr-title {
   margin: 0;
   font-size: 20px;
   font-weight: 600;
@@ -49,23 +49,23 @@
   line-height: 1.15;
 }
 
-.fullScreen .title {
+.hb-pr-fullscreen .hb-pr-title {
   font-size: 28px;
 }
 
-.instructions {
+.hb-pr-instructions {
   margin-top: 5px;
   font-size: 11px;
   font-weight: 400;
   opacity: 0.82;
 }
 
-.fullScreen .instructions {
+.hb-pr-fullscreen .hb-pr-instructions {
   margin-top: 7px;
   font-size: 12px;
 }
 
-.seasons {
+.hb-pr-seasons {
   position: absolute;
   top: 14px;
   right: 16px;
@@ -81,13 +81,13 @@
   touch-action: manipulation;
 }
 
-.fullScreen .seasons {
+.hb-pr-fullscreen .hb-pr-seasons {
   top: 24px;
   right: 28px;
   padding: 5px;
 }
 
-.seasons button {
+.hb-pr-seasons button {
   padding: 7px 14px;
   border: 0;
   border-radius: 24px;
@@ -99,46 +99,46 @@
   cursor: pointer;
 }
 
-.fullScreen .seasons button {
+.hb-pr-fullscreen .hb-pr-seasons button {
   padding: 9px 17px;
   font-size: 12px;
 }
 
-.seasons button:hover {
+.hb-pr-seasons button:hover {
   background: rgba(88, 112, 66, 0.1);
 }
 
-.seasons button[aria-pressed="true"] {
+.hb-pr-seasons button[aria-pressed="true"] {
   background: #587042;
   color: #ffffff;
 }
 
-.seasons button[data-season="fall"][aria-pressed="true"] {
+.hb-pr-seasons button[data-season="fall"][aria-pressed="true"] {
   background: #9e5e35;
 }
 
-.seasons button:focus-visible {
+.hb-pr-seasons button:focus-visible {
   outline: 2px solid #495640;
   outline-offset: 2px;
 }
 
 @media (max-width: 600px) {
-  .fullScreen .hud {
+  .hb-pr-fullscreen .hb-pr-hud {
     top: 18px;
     left: 20px;
   }
 
-  .fullScreen .title {
+  .hb-pr-fullscreen .hb-pr-title {
     font-size: 23px;
   }
 
-  .seasons {
+  .hb-pr-seasons {
     top: auto;
     bottom: 12px;
     right: 12px;
   }
 
-  .fullScreen .seasons {
+  .hb-pr-fullscreen .hb-pr-seasons {
     top: 106px;
     bottom: auto;
     right: auto;

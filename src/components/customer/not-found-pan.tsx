@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Satisfy } from 'next/font/google';
 import { Button } from '@/components/ui/primitives';
-import styles from './not-found-pan.module.css';
+import './not-found-pan.css';
 
 const satisfy = Satisfy({
   weight: '400',
@@ -25,30 +25,30 @@ export function NotFoundPan({
   onAction?: () => void;
 }) {
   return (
-    <div className={`${styles.page} ${embedded ? styles.embedded : ''}`}>
-      <div className={styles.container}>
-        <div className={styles.caption}>
-          <div className={styles.hatCont} aria-hidden="true">
-            <div className={styles.lines} />
-            <div className={styles.hat} />
-            <div className={styles.left} />
-            <div className={styles.top} />
-            <div className={styles.leftOpp} />
+    <div className={`hb-nf-page ${embedded ? 'hb-nf-embedded' : ''}`}>
+      <div className="hb-nf-container">
+        <div className="hb-nf-caption">
+          <div className="hb-nf-hat-cont" aria-hidden="true">
+            <div className="hb-nf-lines" />
+            <div className="hb-nf-hat" />
+            <div className="hb-nf-left" />
+            <div className="hb-nf-top" />
+            <div className="hb-nf-left-opp" />
           </div>
-          <h1 className={`${styles.headText} ${satisfy.className}`}>{title}</h1>
+          <h1 className={`hb-nf-head-text ${satisfy.className}`}>{title}</h1>
         </div>
 
-        <div className={`${styles.head} ${satisfy.className}`} aria-label="404">
-          <div className={styles.panWrapper}>
-            <div className={styles.center}>
-              <div className={styles.subCenter}>
-                <div className={styles.egg}>
-                  <div className={styles.yolk} />
+        <div className={`hb-nf-head ${satisfy.className}`} aria-label="404">
+          <div className="hb-nf-pan-wrapper">
+            <div className="hb-nf-center">
+              <div className="hb-nf-sub-center">
+                <div className="hb-nf-egg">
+                  <div className="hb-nf-yolk" />
                 </div>
               </div>
             </div>
-            <div className={styles.handle} />
-            <div className={styles.handleSub} />
+            <div className="hb-nf-handle" />
+            <div className="hb-nf-handle-sub" />
           </div>
         </div>
 

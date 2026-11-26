@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import styles from './park-ride.module.css';
+import './park-ride.css';
 
 type Season = 'spring' | 'fall';
 
@@ -971,23 +971,23 @@ export function ParkRideCanvas({
   return (
     <div
       ref={containerRef}
-      className={`${styles.stage} ${fullScreen ? styles.fullScreen : ''}`}
+      className={`hb-pr-stage ${fullScreen ? 'hb-pr-fullscreen' : ''}`}
     >
       {webglError ? (
         <div className="h-full w-full flex items-center justify-center p-6 text-center text-sm font-bold text-[#222222]">
           WebGL 3D preview is unavailable in this browser context.
         </div>
       ) : (
-        <canvas ref={canvasRef} className={styles.canvas} />
+        <canvas ref={canvasRef} className="hb-pr-canvas" />
       )}
 
-      <div className={styles.hud}>
-        <div className={styles.eyebrow}>THREE.js</div>
-        <h2 className={styles.title}>A ride through the park</h2>
-        <div className={styles.instructions}>Drag to look around · scroll to zoom</div>
+      <div className="hb-pr-hud">
+        <div className="hb-pr-eyebrow">THREE.js</div>
+        <h2 className="hb-pr-title">A ride through the park</h2>
+        <div className="hb-pr-instructions">Drag to look around · scroll to zoom</div>
       </div>
 
-      <div className={styles.seasons} role="group" aria-label="Park season">
+      <div className="hb-pr-seasons" role="group" aria-label="Park season">
         <button
           type="button"
           data-season="spring"
