@@ -92,7 +92,7 @@ function createSeedDatabase(): DemoDatabase {
     support_email: 'support@hostelbites.in',
     support_phone: '+91 90000 00000',
     developer_name: 'HostelBites Dev',
-    developer_upi_id: '',
+    developer_upi_id: 'hr.dev@ptyes',
   };
 
   return {
@@ -879,7 +879,7 @@ export function getCoffeeSupportSummaryDemo(): CoffeeSupportSummary {
     total_supporters: distinctSupporters.size,
     total_amount_inr: totalAmountInr,
     developer_name: db.settings.developer_name?.trim() || 'HostelBites Dev',
-    developer_upi_id: db.settings.developer_upi_id?.trim() || '',
+    developer_upi_id: (db.settings.developer_upi_id ?? 'hr.dev@ptyes').trim(),
     entries: entries.slice(0, 40),
     top_supporters: topSupporters,
   };
