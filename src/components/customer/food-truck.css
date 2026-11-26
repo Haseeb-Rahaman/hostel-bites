@@ -1,0 +1,629 @@
+@import url("https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;700&display=swap");
+
+.food-truck-stage {
+  --u: clamp(6.8px, 2.25vw, 9px);
+  display: flex;
+  width: 100%;
+  height: 215px;
+  justify-content: center;
+  align-items: center;
+  font-family: "Josefin Sans", "Futura", sans-serif;
+  background: linear-gradient(
+    to bottom,
+    #cef4ec 46%,
+    #b0dfd8 46%,
+    #b0dfd8 65%,
+    #cccccc 65%
+  );
+  transform-style: preserve-3d;
+  perspective: calc(1050 * var(--u));
+  overflow: hidden;
+  position: relative;
+  cursor: pointer;
+}
+
+@media (min-width: 640px) {
+  .food-truck-stage {
+    --u: 8.5px;
+    height: 260px;
+  }
+}
+
+@media (min-width: 768px) {
+  .food-truck-stage {
+    --u: clamp(6.6px, 0.74vw, 8.6px);
+    height: 290px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .food-truck-stage {
+    --u: 8.6px;
+    height: 310px;
+  }
+}
+
+.food-truck-stage:hover #truck {
+  transform: translateZ(calc(24 * var(--u))) scale(0.8);
+}
+
+.food-truck-stage:active #truck {
+  transform: translateZ(calc(40 * var(--u))) scale(0.88);
+}
+
+.food-truck-stage #truck {
+  z-index: 2;
+  width: calc(36 * var(--u));
+  height: calc(24 * var(--u));
+  position: relative;
+  transform-style: preserve-3d;
+  transition: 0.7s ease-in-out;
+  transform: translateX(calc(1.2 * var(--u))) translateZ(calc(-12 * var(--u))) scale(0.72);
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .food-truck-stage #truck {
+    transform: translateX(calc(2 * var(--u))) translateZ(calc(-12 * var(--u))) scale(0.66);
+  }
+  .food-truck-stage:hover #truck {
+    transform: translateZ(calc(30 * var(--u))) scale(0.76);
+  }
+  .food-truck-stage:active #truck {
+    transform: translateZ(calc(50 * var(--u))) scale(0.84);
+  }
+}
+
+.food-truck-stage #truck .inner {
+  animation: truck-spin 5s ease-in-out infinite alternate;
+  transform-style: preserve-3d;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+}
+
+.food-truck-stage #truck .inner:before {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  content: "";
+  position: absolute;
+  width: 240vw;
+  height: calc(36 * var(--u));
+  background: linear-gradient(
+      to right,
+      #ffffff calc(4.5 * var(--u)),
+      #666666 calc(4.5 * var(--u)),
+      #666666 calc(6 * var(--u))
+    ) 50% 50% / calc(9 * var(--u)) calc(1.2 * var(--u)) repeat-x,
+    #666666;
+  transform: translateX(-50%) rotateX(90deg);
+  bottom: calc(-15 * var(--u));
+  left: -50%;
+  animation: truck-drive 0.15s linear infinite;
+  box-shadow: 0 0 0 calc(3 * var(--u)) #b3b3b3, 0 calc(-14 * var(--u)) 0 #cccccc;
+}
+
+@keyframes truck-drive {
+  to {
+    transform: translateX(calc(-50% - (9 * var(--u)))) rotateX(90deg);
+  }
+}
+
+@keyframes truck-spin {
+  0% {
+    transform: translateZ(calc(9 * var(--u))) rotateY(-25deg) rotateX(-5deg) translateX(calc(-6 * var(--u)));
+  }
+  50% {
+    transform: translateZ(calc(0 * var(--u))) rotateY(-20deg) rotateX(-0.25deg) translateX(calc(3 * var(--u)));
+  }
+  75% {
+    transform: translateZ(calc(9 * var(--u))) rotateY(-25deg) rotateX(-5deg) translateX(calc(-6 * var(--u)));
+  }
+  100% {
+    transform: translateZ(calc(0 * var(--u))) rotateY(-20deg) rotateX(-7.5deg) translateX(calc(4.5 * var(--u)));
+  }
+}
+
+.food-truck-stage #truck h1 {
+  transform-style: preserve-3d;
+  transform: translateZ(calc(7.65 * var(--u)));
+  position: absolute;
+  top: 0;
+  margin: 0;
+  font-size: calc(1.8 * var(--u));
+  width: 90%;
+  text-align: center;
+  letter-spacing: calc(0.3 * var(--u));
+  line-height: 1.75;
+  color: #ffffff;
+  font-weight: 900;
+  background-image: linear-gradient(
+    45deg,
+    #e6753e 20%,
+    #b46a7e 20%,
+    #b46a7e 40%,
+    #62ceb9 40%,
+    #62ceb9 60%,
+    #449767 60%,
+    #449767 80%,
+    #f1b84a 80%
+  );
+  background-size: 30vw 100%;
+  background-position: 0vw 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: truck-bgmove 5s linear infinite;
+}
+
+@keyframes truck-bgmove {
+  to {
+    background-position: 30vw 50%;
+  }
+}
+
+.food-truck-stage #truck .menu {
+  width: calc(11.4 * var(--u));
+  height: calc(9.6 * var(--u));
+  right: calc(8.25 * var(--u));
+  top: calc(3 * var(--u));
+  position: absolute;
+  background: #222222;
+  border-radius: calc(0.3 * var(--u));
+  box-shadow: 0 0 0 calc(0.3 * var(--u)) #eed0b9;
+  padding: calc(0.1 * var(--u)) calc(0.3 * var(--u));
+  transform-style: preserve-3d;
+  transform: translateZ(calc(7.65 * var(--u)));
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(14, 1fr);
+  gap: 0;
+}
+
+.food-truck-stage #truck .menu * {
+  color: #ffffff;
+  font-size: calc(0.42 * var(--u));
+  margin: 0;
+  padding: 0;
+}
+
+.food-truck-stage #truck .menu span:last-of-type {
+  font-weight: 900;
+}
+
+.food-truck-stage #truck .menu p {
+  display: grid;
+  grid-template-columns: 75% 25%;
+  grid-template-rows: 1fr;
+}
+
+.food-truck-stage #truck .menu h2 {
+  grid-column: span 2;
+  font-size: calc(0.55 * var(--u));
+  text-transform: uppercase;
+  margin-top: calc(0.15 * var(--u));
+  padding-top: calc(0.15 * var(--u));
+  position: relative;
+  letter-spacing: calc(0.15 * var(--u));
+  font-weight: 900;
+  border-top: calc(0.06 * var(--u)) solid #666666;
+}
+
+.food-truck-stage #truck .menu h2:first-of-type {
+  margin-top: 0;
+  border-top: none;
+}
+
+.food-truck-stage #truck .menu h2:last-of-type ~ p:last-of-type {
+  grid-column: span 2;
+  grid-template-columns: 1fr 1fr;
+}
+
+.food-truck-stage #truck .side {
+  transform-style: preserve-3d;
+  position: absolute;
+  width: 100%;
+  height: calc(18 * var(--u));
+  left: 0;
+  top: 0;
+  transform: translateZ(calc(-7.5 * var(--u)));
+}
+
+.food-truck-stage #truck .side:before,
+.food-truck-stage #truck .side:after {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+  background: linear-gradient(
+      to bottom,
+      #fefefe 20%,
+      rgba(255, 255, 255, 0.15) 20%,
+      rgba(255, 255, 255, 0.15) 58%,
+      #f19a73 58%
+    ),
+    linear-gradient(
+      to right,
+      #fefefe 10%,
+      rgba(255, 255, 255, 0.15) 10%,
+      rgba(255, 255, 255, 0.15) 40%,
+      #fefefe 40%,
+      #fefefe 80%,
+      rgba(255, 255, 255, 0.15) 80%
+    );
+  transform: translateZ(-0.05px);
+  box-shadow: inset 0 calc(-0.9 * var(--u)) 0 #efefef;
+}
+
+.food-truck-stage #truck .side:after {
+  background: linear-gradient(
+      to bottom,
+      #cccccc 20%,
+      rgba(255, 255, 255, 0.015) 20%,
+      rgba(255, 255, 255, 0.015) 58%,
+      #cccccc 58%
+    ),
+    linear-gradient(
+      to right,
+      #cccccc 10%,
+      rgba(255, 255, 255, 0.015) 10%,
+      rgba(255, 255, 255, 0.015) 40%,
+      #cccccc 40%,
+      #cccccc 80%,
+      rgba(255, 255, 255, 0.015) 80%
+    );
+  transform: translateZ(0.05px);
+}
+
+.food-truck-stage #truck .side:first-of-type span,
+.food-truck-stage #truck .side:nth-of-type(2) span {
+  transform-style: preserve-3d;
+  position: absolute;
+  width: calc(5.4 * var(--u));
+  height: calc(5.4 * var(--u));
+  border-radius: 100%;
+  background: #222222;
+  bottom: calc(-3 * var(--u));
+  left: calc(6 * var(--u));
+  animation: wheel-shadow 5s ease-in-out infinite alternate;
+  transform: skew(-11deg) translateZ(calc(-0.6 * var(--u)));
+}
+
+.food-truck-stage #truck .side:first-of-type span:after,
+.food-truck-stage #truck .side:nth-of-type(2) span:after {
+  content: "";
+  position: absolute;
+  width: 30%;
+  height: 30%;
+  left: 35%;
+  top: 35%;
+  background: linear-gradient(
+      45deg,
+      transparent calc(50% - (0.15 * var(--u))),
+      #cccccc calc(50% - (0.3 * var(--u))),
+      #cccccc calc(50% + (0.3 * var(--u))),
+      transparent calc(50% + (0.15 * var(--u)))
+    ),
+    linear-gradient(
+      -45deg,
+      transparent calc(50% - (0.15 * var(--u))),
+      #cccccc calc(50% - (0.3 * var(--u))),
+      #cccccc calc(50% + (0.3 * var(--u))),
+      transparent calc(50% + (0.15 * var(--u)))
+    ),
+    radial-gradient(circle at center, #999999 calc(0.75 * var(--u)), transparent calc(0.75 * var(--u)));
+  box-shadow: 0 0 0 calc(0.3 * var(--u)) #cccccc, 0 0 0 calc(0.9 * var(--u)) #222222, 0 0 0 calc(1.2 * var(--u)) #ffffff;
+  border-radius: 100%;
+  animation: wheel-turn 0.5s linear infinite;
+}
+
+@keyframes wheel-turn {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes wheel-shadow {
+  0% {
+    box-shadow: calc(0.9 * var(--u)) calc(0.1 * var(--u)) 0 calc(0.15 * var(--u)) #000000;
+  }
+  50% {
+    box-shadow: calc(0.7 * var(--u)) 0 0 #000000;
+  }
+  75% {
+    box-shadow: calc(0.7 * var(--u)) calc(-0.3 * var(--u)) 0 #000000;
+  }
+  100% {
+    box-shadow: calc(0.3 * var(--u)) 0 0 calc(0.15 * var(--u)) #000000;
+  }
+}
+
+.food-truck-stage #truck .side:first-of-type span:nth-of-type(2),
+.food-truck-stage #truck .side:nth-of-type(2) span:nth-of-type(2) {
+  left: auto;
+  right: calc(6.6 * var(--u));
+}
+
+.food-truck-stage #truck .side:first-of-type:before,
+.food-truck-stage #truck .side:first-of-type:after,
+.food-truck-stage #truck .side:nth-of-type(2):before,
+.food-truck-stage #truck .side:nth-of-type(2):after {
+  clip-path: polygon(0 0, 85% 0, 89% 57%, 100% 65%, 100% 100%, 0 100%);
+  -webkit-mask: radial-gradient(circle at bottom, transparent calc(3 * var(--u)), #000000 calc(3 * var(--u)))
+      0% 50% / 50% 100% no-repeat,
+    radial-gradient(circle at bottom, transparent calc(3 * var(--u)), #000000 calc(3 * var(--u))) 100% 50% / 50% 100%
+      no-repeat;
+}
+
+.food-truck-stage #truck .side:first-of-type span:after,
+.food-truck-stage #truck .side:first-of-type:before {
+  display: none;
+}
+
+.food-truck-stage #truck .side:nth-of-type(2) {
+  transform: translateZ(calc(7.5 * var(--u)));
+}
+
+.food-truck-stage #truck .side:nth-of-type(2):before {
+  transform: translateZ(0.05px);
+}
+
+.food-truck-stage #truck .side:nth-of-type(2):after {
+  display: none;
+}
+
+.food-truck-stage #truck .side:nth-of-type(3) {
+  clip-path: none;
+  width: calc(15 * var(--u));
+  left: calc(-7.5 * var(--u));
+  transform: rotateY(-90deg);
+}
+
+.food-truck-stage #truck .side:nth-of-type(3):before {
+  background: linear-gradient(
+      to bottom,
+      #efefef 20%,
+      rgba(255, 255, 255, 0.15) 20%,
+      rgba(255, 255, 255, 0.15) 55%,
+      #efefef 55%,
+      #ffffff 58%,
+      #f19a73 58%
+    ),
+    linear-gradient(to right, #ffffff 10%, transparent 10%, transparent 90%, #ffffff 90%);
+  transform: translateZ(0.05px);
+  clip-path: none;
+}
+
+.food-truck-stage #truck .side:nth-of-type(3):after {
+  background: linear-gradient(
+      to bottom,
+      #bfbfbf 20%,
+      rgba(255, 255, 255, 0.215) 20%,
+      rgba(255, 255, 255, 0.215) 55%,
+      #bfbfbf 55%,
+      #bfbfbf 58%,
+      #bfbfbf 59%
+    ),
+    linear-gradient(to right, #b3b3b3 10%, transparent 10%, transparent 90%, #cccccc 90%);
+  transform: translateZ(-0.05px);
+  clip-path: none;
+}
+
+.food-truck-stage #truck .side:nth-of-type(4) {
+  width: calc(15 * var(--u));
+  left: 64.15%;
+  transform-origin: top;
+  transform: rotateY(-90deg) rotateX(-8deg);
+}
+
+.food-truck-stage #truck .side:nth-of-type(4) span {
+  position: absolute;
+  width: calc(3.6 * var(--u));
+  height: calc(3.6 * var(--u));
+  right: calc(1.2 * var(--u));
+  bottom: calc(4.8 * var(--u));
+  border-radius: 100%;
+  box-shadow: inset 0 0 0 calc(0.45 * var(--u)) #000000;
+  background: linear-gradient(
+      45deg,
+      transparent calc(50% - (0.3 * var(--u))),
+      #000000 calc(50% - (0.3 * var(--u))),
+      #000000 calc(50% + (0.3 * var(--u))),
+      transparent calc(50% + (0.3 * var(--u)))
+    ),
+    linear-gradient(
+      -45deg,
+      transparent calc(50% - (0.3 * var(--u))),
+      #000000 calc(50% - (0.3 * var(--u))),
+      #000000 calc(50% + (0.3 * var(--u))),
+      transparent calc(50% + (0.3 * var(--u)))
+    ),
+    radial-gradient(circle at center, #000000 calc(0.75 * var(--u)), transparent calc(0.75 * var(--u)));
+  animation: steering-turn 2s ease-in-out infinite alternate;
+}
+
+@keyframes steering-turn {
+  50% {
+    transform: rotate(20deg);
+  }
+  100% {
+    transform: rotate(-80deg);
+  }
+}
+
+.food-truck-stage #truck .side:nth-of-type(4):before {
+  clip-path: none;
+  background: linear-gradient(
+    to bottom,
+    #efefef 20.5%,
+    rgba(255, 255, 255, 0.15) 20%,
+    rgba(255, 255, 255, 0.15) 58%
+  );
+}
+
+.food-truck-stage #truck .side:nth-of-type(4):after {
+  background: #ffffff;
+  bottom: 100%;
+  top: auto;
+  transform-origin: bottom;
+  transform: rotateX(-82deg);
+  height: calc(30.6 * var(--u));
+  box-shadow: 0 0 0 calc(0.1 * var(--u)) #ffffff;
+  clip-path: none;
+}
+
+.food-truck-stage #truck .side:nth-of-type(5) {
+  width: calc(15 * var(--u));
+  left: 79.125%;
+  height: 26.5%;
+  top: auto;
+  bottom: calc(6 * var(--u));
+  background: #ef9167;
+  transform: rotateY(-90deg);
+  box-shadow: inset 0 calc(-0.9 * var(--u)) 0 #e2e2e2;
+}
+
+.food-truck-stage #truck .side:nth-of-type(5) span {
+  position: absolute;
+  width: calc(4.8 * var(--u));
+  height: calc(0.6 * var(--u));
+  left: calc(50% - (2.4 * var(--u)));
+  top: calc(50% - (0.3 * var(--u)));
+  background: #cccccc;
+  box-shadow: 0 calc(-0.9 * var(--u)) 0 #cccccc, 0 calc(0.9 * var(--u)) 0 #cccccc;
+  transform: translateZ(calc(-0.3 * var(--u)));
+}
+
+.food-truck-stage #truck .side:nth-of-type(5):before {
+  clip-path: none;
+  background: #ee885b;
+  height: 60%;
+  box-shadow: calc(0.3 * var(--u)) 0 0 #ee885b;
+  top: auto;
+  bottom: 100%;
+  transform-origin: bottom;
+  transform: rotateX(-71deg);
+}
+
+.food-truck-stage #truck .side:nth-of-type(5):after {
+  width: calc(1.8 * var(--u));
+  height: calc(1.8 * var(--u));
+  background: #f1fae4;
+  border-radius: 100%;
+  clip-path: none;
+  top: calc(50% - (0.9 * var(--u)));
+  left: calc(2.1 * var(--u));
+  box-shadow: calc(9 * var(--u)) 0 0 #f1fae4;
+  transform: translateZ(calc(-0.3 * var(--u)));
+}
+
+.food-truck-stage #truck .side:nth-of-type(6) {
+  width: calc(12 * var(--u));
+  height: calc(7.5 * var(--u));
+  transform-origin: top;
+  transform: translateZ(calc(7.5 * var(--u))) rotateX(75deg);
+  left: calc(3 * var(--u));
+  top: calc(3 * var(--u));
+  background: linear-gradient(
+    to right,
+    #e6753e 20%,
+    #b46a7e 20%,
+    #b46a7e 40%,
+    #62ceb9 40%,
+    #62ceb9 60%,
+    #449767 60%,
+    #449767 80%,
+    #f1b84a 80%
+  );
+  box-shadow: inset 0 0 0 calc(30 * var(--u)) rgba(0, 0, 0, 0.05);
+  animation: awning-bounce 0.75s ease-in-out infinite alternate;
+}
+
+@keyframes awning-bounce {
+  50% {
+    transform: translateZ(calc(7.5 * var(--u))) rotateX(80deg);
+  }
+  75% {
+    transform: translateZ(calc(7.5 * var(--u))) rotateX(75deg);
+  }
+  100% {
+    transform: translateZ(calc(7.5 * var(--u))) rotateX(77deg);
+  }
+}
+
+.food-truck-stage #truck .side:nth-of-type(6):after {
+  width: calc(0.3 * var(--u));
+  height: calc(9 * var(--u));
+  transform-origin: top;
+  background: #cccccc;
+  left: calc(1.2 * var(--u));
+  top: calc(7.5 * var(--u));
+  transform: rotateX(-125deg);
+  box-shadow: calc(9 * var(--u)) 0 0 #cccccc;
+}
+
+.food-truck-stage #truck .side:nth-of-type(6):before {
+  width: 100%;
+  height: calc(1.5 * var(--u));
+  top: 100%;
+  left: 0;
+  background: inherit;
+  transform-origin: top;
+  transform: rotateX(-75deg);
+  -webkit-mask: radial-gradient(circle at top, #000000 calc(0.75 * var(--u)), transparent calc(0.75 * var(--u)))
+    calc(50% - (0.75 * var(--u))) 100% / calc(1.5 * var(--u)) calc(1.65 * var(--u)) repeat-x;
+}
+
+.food-truck-stage #truck .shadow {
+  position: absolute;
+  width: 90%;
+  height: 75%;
+  background: rgba(0, 0, 0, 0.15);
+  transform: rotateX(-90deg);
+  top: calc(11.85 * var(--u));
+  left: 7.5%;
+  filter: blur(8px);
+}
+
+.food-truck-stage #truck .counter {
+  position: absolute;
+  width: calc(12 * var(--u));
+  height: calc(7.5 * var(--u));
+  transform-origin: top;
+  transform: translateZ(calc(7.5 * var(--u))) rotateX(90deg);
+  left: calc(3 * var(--u));
+  top: calc(10.2 * var(--u));
+  background: #cccccc;
+  transform-style: preserve-3d;
+}
+
+.food-truck-stage #truck .counter:before,
+.food-truck-stage #truck .counter:after {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: calc(0.9 * var(--u));
+  left: 0;
+  bottom: calc(-0.9 * var(--u));
+  background: #efefef;
+  transform-origin: top;
+  transform: rotateX(-90deg);
+}
+
+.food-truck-stage #truck .counter:after {
+  height: 100%;
+  width: calc(0.9 * var(--u));
+  bottom: 0;
+  left: 100%;
+  transform-origin: left;
+  transform: rotateY(90deg);
+  background: #e2e2e2;
+}
+

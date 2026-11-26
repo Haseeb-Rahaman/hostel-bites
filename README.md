@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HostelBites — Your Campus. Your Cravings.
 
-## Getting Started
+A multi-vendor campus & hostel food marketplace built with **Next.js App Router**, **TypeScript**, **Tailwind CSS**, and **Supabase** (PostgreSQL, Auth, Realtime, Storage), featuring a dark-mode-first Neo-Brutalist UI and installable PWA support.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## 1. Portals & Features
+
+### Customer Portal (`/`, `/explore`, `/store/[slug]`, `/cart`, `/checkout`, `/orders`, `/orders/[id]`, `/account`)
+- Browse approved hostel stores, filter by open now, pickup, delivery, under ₹50, category, and prep time.
+- Single-seller checkout rule: adding items from a second seller prompts the student to start a separate cart.
+- Atomic order placement with server-side price verification, stock reservation, UPI reference submission (`awaiting_verification` until seller confirms), and Cash on handover.
+- Real-time order tracking across 6 stages without manual refresh.
+- Saved hostel/block/room details, order history, 1-click reorder, and support tickets.
+
+### Seller Admin Portal (`/seller/*`)
+- Live dashboard with today's sales, gross profit, low-stock alerts, incoming-order alerts with optional audio chime, and Open/Pause/Close store toggles.
+- Product & Inventory management with automatic profit/unit, gross margin %, expected gross profit, and **Bulk CSV Upload** (template download, validation preview, duplicate skip/update).
+- **Purchases & Expenses** (`/seller/purchases`) with weighted-average buying cost calculation that preserves historical `buying_cost_snapshot` on completed orders.
+- **Order Management** (`/seller/orders`) with valid state transitions and automatic stock reservation release/deduction.
+- **UPI & Cash Verification** (`/seller/payments`) and **Profit & Analytics** (`/seller/analytics`) with CSV export.
+
+### Platform Admin Portal (`/platform/*`)
+- Marketplace overview, pending seller approvals, store suspension/reactivation, commission configuration, order monitoring, customer restriction with documented reasons, support ticket resolution, audit logs, and campus/hostel/category management.
+
+---
+
+## 2. Environment Variables
+
+Copy `.env.example` to `.env.local` and fill in your Supabase credentials:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-or-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-supabase-service-role-key
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_APP_NAME=HostelBites
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+> **Note:** Never prefix `SUPABASE_SERVICE_ROLE_KEY` with `NEXT_PUBLIC_`. When Supabase tables are not yet migrated, HostelBites automatically runs in **Demo Mode** using clearly labeled demo data and server-side session cookies so all workflows can be tested immediately.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 3. Supabase Setup & Migrations
 
-## Learn More
+1. Open your Supabase project's **SQL Editor** and run the migrations in order:
+   - `supabase/migrations/001_initial_schema.sql` (24 tables, enums, indexes, `public_products` view)
+   - `supabase/migrations/002_rls_policies.sql` (Row Level Security policies protecting private seller costs & orders)
+   - `supabase/migrations/003_rpc_functions.sql` (`place_order_atomic`, `transition_order_status`, `record_stock_purchase`)
+2. Seed campuses, hostels, and categories:
+   - Run `supabase/seed.sql` in the SQL Editor.
+3. Optional: Seed demo auth users with the service-role key:
+   ```bash
+   npx tsx scripts/seed.ts
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 4. Local Development & Testing
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+# Install dependencies
+npm install
 
-## Deploy on Vercel
+# Run acceptance tests (Tests 1-10)
+npx vitest run
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+# Start development server
+npm run dev
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# Production build
+npm run build
+npm start
+```
+
+### Demo Accounts (Quick Sign-In on `/login`)
+- **Student:** `aarav@campus.edu` / `demo1234`
+- **Seller (Maggi Corner):** `maggi@hostelbites.demo` / `demo1234`
+- **Seller (Midnight Munchies):** `midnight@hostelbites.demo` / `demo1234`
+- **Platform Admin:** `admin@hostelbites.demo` / `demo1234`
+
+---
+
+## 5. Deployment (Vercel)
+
+1. Push the repository to GitHub and import into Vercel.
+2. Add the environment variables from `.env.local` in Vercel Project Settings.
+3. Deploy — Next.js App Router API routes and PWA manifest will build automatically.

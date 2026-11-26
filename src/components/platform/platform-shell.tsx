@@ -1,0 +1,150 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import {
+  BarChart3,
+  LayoutDashboard,
+  LifeBuoy,
+  LogOut,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
+  Store,
+  Users,
+} from 'lucide-react';
+import { useAuth } from '@/components/providers/app-providers';
+import { Button } from '@/components/ui/primitives';
+import { cn } from '@/lib/utils';
+
+const NAV_ITEMS = [
+  { href: '/platform', label: 'Overview', icon: LayoutDashboard },
+  { href: '/platform/sellers', label: 'Sellers', icon: Store },
+  { href: '/platform/orders', label: 'Orders', icon: ShoppingBag },
+  { href: '/platform/customers', label: 'Customers', icon: Users },
+  { href: '/platform/complaints', label: 'Complaints', icon: LifeBuoy },
+  { href: '/platform/analytics', label: 'Trends & Audit', icon: BarChart3 },
+  { href: '/platform/settings', label: 'Settings', icon: Settings },
+];
+
+export function PlatformShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, loading, logout } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen brutal-bg-grid p-12 text-center font-black uppercase text-[#000000]">
+        Loading Platform Admin...
+      </div>
+    );
+  }
+
+  if (!user || user.role !== 'platform_admin') {
+    return (
+      <div className="min-h-screen brutal-bg-grid flex items-center justify-center p-4">
+        <div className="brutal-card max-w-md w-full p-6 text-center space-y-4">
+          <ShieldCheck className="h-10 w-10 mx-auto text-[#000000]" />
+          <h1 className="text-2xl font-black uppercase">Platform Admin Access Required</h1>
+          <p className="text-sm font-medium text-[#3F3F46]">
+            Sign in with a Platform Administrator account to manage HostelBites.
+          </p>
+          <div className="flex justify-center gap-3">
+            <Link href="/login?redirect=/platform">
+              <Button>Sign In as Admin</Button>
+            </Link>
+            <Link href="/">
+              <Button variant="secondary">Back to Marketplace</Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen brutal-bg-grid text-[#000000] flex flex-col md:flex-row">
+      <aside className="hidden md:flex md:w-64 md:flex-col border-r-[3px] border-[#000000] bg-[#F5DECD] shrink-0">
+        <div className="diner-awning-bar" />
+        <div className="p-4 border-b-[3px] border-[#000000] bg-[#62CEB9] flex items-center gap-2.5">
+          <div className="h-9 w-9 rounded-none bg-[#000000] text-[#FFDE00] font-black border-2 border-[#000000] flex items-center justify-center">
+            PA
+          </div>
+          <div>
+            <div className="font-black uppercase text-sm leading-none text-[#000000]">
+              HostelBites Admin
+            </div>
+            <div className="text-[11px] font-black text-[#000000] mt-0.5">
+              Platform Governance
+            </div>
+          </div>
+        </div>
+
+        <nav className="flex-1 p-3 space-y-1.5">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active =
+              item.href === '/platform' ? pathname === '/platform' : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  'flex items-center gap-2.5 px-3 py-2.5 rounded-none border-2 text-xs uppercase tracking-wide font-black transition-all',
+                  active
+                    ? 'bg-[#FFDE00] text-[#000000] border-[#000000] shadow-[4px_4px_0px_#000000]'
+                    : 'border-transparent text-[#000000] hover:bg-[#FFFDF5] hover:border-[#000000]'
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-3 border-t-[3px] border-[#000000] space-y-2.5 bg-[#FFFDF5]">
+          <Link href="/" className="block">
+            <Button variant="secondary" size="sm" className="w-full">
+              Customer Marketplace
+            </Button>
+          </Link>
+          <Button
+            variant="danger"
+            size="sm"
+            className="w-full"
+            onClick={async () => {
+              await logout();
+              router.push('/login');
+            }}
+          >
+            <LogOut className="h-4 w-4" /> Sign Out
+          </Button>
+        </div>
+      </aside>
+
+      {/* Mobile Nav */}
+      <div className="md:hidden border-b-[3px] border-[#000000] bg-[#38BDF8] p-3 flex overflow-x-auto gap-1.5">
+        {NAV_ITEMS.map((item) => {
+          const active =
+            item.href === '/platform' ? pathname === '/platform' : pathname.startsWith(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                'px-3 py-1.5 rounded-none text-xs font-black uppercase whitespace-nowrap border-2 border-[#000000]',
+                active ? 'bg-[#000000] text-[#FFDE00]' : 'bg-[#FFFFFF] text-[#000000]'
+              )}
+            >
+              {item.label}
+            </Link>
+          );
+        })}
+      </div>
+
+      <main className="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6">{children}</main>
+    </div>
+  );
+}
