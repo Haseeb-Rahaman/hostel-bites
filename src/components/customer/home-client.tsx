@@ -3,7 +3,7 @@
 import React, { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Flame, Search, Sparkles, Tag, Timer, Zap } from 'lucide-react';
+import { Coffee, Flame, Search, Sparkles, Tag, Timer, Zap } from 'lucide-react';
 import { Campus, Category, Hostel, PublicProduct, SellerStore } from '@/types/domain';
 import { CustomerShell } from '@/components/customer/customer-shell';
 import { StoreCard } from '@/components/customer/store-card';
@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 
 export function HomeClient({
   initialData,
+  initialCoffeeCups = 0,
 }: {
   initialData: {
     campuses: Campus[];
@@ -24,9 +25,11 @@ export function HomeClient({
     stores: SellerStore[];
     products: PublicProduct[];
   };
+  initialCoffeeCups?: number;
 }) {
   const router = useRouter();
   const [data, setData] = useState(initialData);
+  const [coffeeCups, setCoffeeCups] = useState(initialCoffeeCups);
   const [heroQuery, setHeroQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
@@ -37,14 +40,24 @@ export function HomeClient({
     }
   }, []);
 
+  const refreshCoffee = useCallback(async () => {
+    const res = await fetch('/api/coffee', { cache: 'no-store' });
+    if (res.ok) {
+      const summary = await res.json();
+      setCoffeeCups(summary.total_cups ?? 0);
+    }
+  }, []);
+
   useRealtime(
     useCallback(
       (evt) => {
         if (evt.channel === 'products' || evt.channel === 'stores') {
           refreshCatalog();
+        } else if (evt.channel === 'coffee') {
+          refreshCoffee();
         }
       },
-      [refreshCatalog]
+      [refreshCatalog, refreshCoffee]
     )
   );
 
@@ -269,6 +282,30 @@ export function HomeClient({
             </div>
           </section>
         )}
+
+        {/* Buy Developer a Coffee Game Banner */}
+        <section className="brutal-card brutal-shadow-lime p-5 sm:p-6 bg-[#FDF6EC] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 border-2 border-[#000000] bg-[#F1B84A] px-2 py-0.5 text-[10px] font-black uppercase">
+              <Coffee className="h-3 w-3" />
+              {coffeeCups} Coffee{coffeeCups === 1 ? '' : 's'} Bought So Far ☕
+            </div>
+            <h2 className="text-lg sm:text-xl font-black uppercase tracking-tight text-[#000000]">
+              Fuel the HostelBites Developer!
+            </h2>
+            <p className="text-xs font-medium text-[#3B332B] max-w-xl">
+              Play the 15-second Barista Catcher mini-game or tip a real coffee via UPI and climb
+              the live campus Coffee Wall leaderboard.
+            </p>
+          </div>
+          <Link
+            href="/coffee"
+            className="inline-flex items-center justify-center gap-2 border-[3px] border-[#000000] bg-[#62CEB9] px-4 py-2.5 text-xs font-black uppercase text-[#000000] shadow-[4px_4px_0px_#000000] hover:bg-[#F1B84A] transition-colors shrink-0"
+          >
+            <Coffee className="h-4 w-4" />
+            Play &amp; Buy Coffee →
+          </Link>
+        </section>
       </div>
     </CustomerShell>
   );

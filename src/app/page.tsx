@@ -1,12 +1,16 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
+import { getCoffeeSupportSummaryDemo } from '@/lib/data/demo-store';
 import { getMarketplaceCatalog } from '@/lib/data/repository';
 import { HomeClient } from '@/components/customer/home-client';
 
 async function HomeData() {
   await connection();
-  const data = await getMarketplaceCatalog();
-  return <HomeClient initialData={data} />;
+  const [data, coffee] = await Promise.all([
+    getMarketplaceCatalog(),
+    Promise.resolve(getCoffeeSupportSummaryDemo()),
+  ]);
+  return <HomeClient initialData={data} initialCoffeeCups={coffee.total_cups} />;
 }
 
 export default function HomePage() {

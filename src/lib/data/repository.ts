@@ -837,7 +837,13 @@ export async function addPlatformCatalogEntity(
   const { mode, supabase } = await getActiveBackend();
   if (mode === 'supabase' && supabase) {
     if (body.settings) {
-      await supabase.from('platform_settings').update({ ...body.settings, updated_at: new Date().toISOString() }).eq('id', 1);
+      const { developer_name: _dn, developer_upi_id: _du, ...supabaseSettings } = body.settings;
+      void _dn;
+      void _du;
+      await supabase
+        .from('platform_settings')
+        .update({ ...supabaseSettings, updated_at: new Date().toISOString() })
+        .eq('id', 1);
       await supabase.from('admin_audit_logs').insert({
         actor_id: adminId,
         action: 'platform_settings_updated',

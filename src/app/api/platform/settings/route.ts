@@ -12,6 +12,8 @@ const platformSettingsPatchSchema = z.object({
       allow_seller_self_registration: z.boolean().optional(),
       support_email: z.string().email().max(254).optional(),
       support_phone: z.string().max(30).optional(),
+      developer_name: z.string().max(80).optional(),
+      developer_upi_id: z.string().max(100).optional(),
     })
     .optional(),
   add_campus: z

@@ -136,6 +136,26 @@ export default function PlatformSettingsPage() {
                 onChange={(e) => setSettings({ ...settings, support_email: e.target.value })}
               />
             </div>
+            <div>
+              <label className="block text-xs text-[#3B332B] mb-1">
+                Developer Name (Buy Me a Coffee)
+              </label>
+              <Input
+                value={settings.developer_name || ''}
+                onChange={(e) => setSettings({ ...settings, developer_name: e.target.value })}
+                placeholder="HostelBites Dev"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-[#3B332B] mb-1">
+                Developer UPI ID (Buy Me a Coffee)
+              </label>
+              <Input
+                value={settings.developer_upi_id || ''}
+                onChange={(e) => setSettings({ ...settings, developer_upi_id: e.target.value })}
+                placeholder="yourname@okicici"
+              />
+            </div>
           </div>
           <Button type="submit">
             <Save className="h-4 w-4" /> Save Configuration

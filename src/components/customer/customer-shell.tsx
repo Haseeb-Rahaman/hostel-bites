@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  Coffee,
   Compass,
   Home,
   MapPin,
@@ -127,6 +128,20 @@ export function CustomerShell({
             >
               <Compass className="h-3.5 w-3.5" />
               Menu
+            </Link>
+
+            <Link
+              href="/coffee"
+              className={cn(
+                'inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-black uppercase tracking-wide rounded-none border-[3px] border-[#000000] shadow-[3px_3px_0px_#000000] transition-all',
+                pathname === '/coffee'
+                  ? 'bg-[#F1B84A] text-[#000000]'
+                  : 'bg-[#FFF9EB] text-[#000000] hover:bg-[#F1B84A]'
+              )}
+              title="Play & Buy Developer a Coffee"
+            >
+              <Coffee className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Dev Coffee</span>
             </Link>
 
             {user?.role === 'seller' && (

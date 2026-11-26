@@ -6,6 +6,11 @@ import {
   AdminAuditLog,
   Campus,
   Category,
+  CoffeeSupportEntry,
+  CoffeeSupportMode,
+  CoffeeSupportSummary,
+  CoffeeTopSupporter,
+  CoffeeType,
   FulfilmentMethod,
   Hostel,
   InventoryEvent,
@@ -24,6 +29,7 @@ import {
   StoreApprovalStatus,
   SupportTicket,
 } from '@/types/domain';
+import { COFFEE_MENU } from '@/lib/coffee-menu';
 import { slugify } from '@/lib/utils';
 
 export interface DemoDatabase {
@@ -41,6 +47,7 @@ export interface DemoDatabase {
   tickets: SupportTicket[];
   auditLogs: AdminAuditLog[];
   notifications: NotificationItem[];
+  coffeeSupports: CoffeeSupportEntry[];
   settings: PlatformSettings;
 }
 
@@ -85,6 +92,8 @@ function createSeedDatabase(): DemoDatabase {
     allow_seller_self_registration: true,
     support_email: 'support@hostelbites.in',
     support_phone: '+91 90000 00000',
+    developer_name: 'HostelBites Dev',
+    developer_upi_id: '',
   };
 
   return {
@@ -102,6 +111,7 @@ function createSeedDatabase(): DemoDatabase {
     tickets: [],
     auditLogs: [],
     notifications: [],
+    coffeeSupports: [],
     settings,
   };
 }
@@ -181,6 +191,9 @@ export function getDemoDb(): DemoDatabase {
         const raw = fs.readFileSync(DATA_FILE_PATH, 'utf8');
         const parsed = JSON.parse(raw) as DemoDatabase;
         if (parsed && Array.isArray(parsed.campuses) && Array.isArray(parsed.hostels)) {
+          if (!Array.isArray(parsed.coffeeSupports)) {
+            parsed.coffeeSupports = [];
+          }
           loaded = parsed;
         }
       } catch {
@@ -826,5 +839,102 @@ export function setStoreApprovalDemo(
   emitRealtimeEvent('stores', { type: 'store_updated', storeId: store.id, approval_status: status });
   persistDemoDb();
   return store;
+}
+
+export function getCoffeeSupportSummaryDemo(): CoffeeSupportSummary {
+  const db = getDemoDb();
+  const entries = db.coffeeSupports || [];
+
+  let totalCups = 0;
+  let totalGameCups = 0;
+  let totalUpiCups = 0;
+  let totalAmountInr = 0;
+  const distinctSupporters = new Set<string>();
+  const leaderboard = new Map<string, CoffeeTopSupporter>();
+
+  for (const entry of entries) {
+    totalCups += entry.cups;
+    totalAmountInr += entry.amount_inr;
+    if (entry.support_mode === 'upi_tip') {
+      totalUpiCups += entry.cups;
+    } else {
+      totalGameCups += entry.cups;
+    }
+
+    const key = entry.supporter_name.trim().toLowerCase();
+    distinctSupporters.add(key);
+    const existing = leaderboard.get(key);
+    if (existing) {
+      existing.total_cups += entry.cups;
+      existing.total_amount_inr += entry.amount_inr;
+      existing.best_game_score = Math.max(existing.best_game_score, entry.game_score);
+    } else {
+      leaderboard.set(key, {
+        supporter_name: entry.supporter_name.trim(),
+        total_cups: entry.cups,
+        total_amount_inr: entry.amount_inr,
+        best_game_score: entry.game_score,
+      });
+    }
+  }
+
+  const topSupporters = Array.from(leaderboard.values())
+    .sort((a, b) => b.total_cups - a.total_cups || b.best_game_score - a.best_game_score)
+    .slice(0, 8);
+
+  return {
+    total_cups: totalCups,
+    total_supporters: distinctSupporters.size,
+    total_game_cups: totalGameCups,
+    total_upi_cups: totalUpiCups,
+    total_amount_inr: totalAmountInr,
+    developer_name: db.settings.developer_name?.trim() || 'HostelBites Dev',
+    developer_upi_id: db.settings.developer_upi_id?.trim() || '',
+    entries: entries.slice(0, 40),
+    top_supporters: topSupporters,
+  };
+}
+
+export function recordCoffeeSupportDemo(input: {
+  supporter_name: string;
+  hostel_tag?: string;
+  coffee_type: CoffeeType;
+  cups: number;
+  support_mode: CoffeeSupportMode;
+  upi_reference?: string;
+  game_score?: number;
+  note?: string;
+}): { entry: CoffeeSupportEntry; summary: CoffeeSupportSummary } {
+  const db = getDemoDb();
+  if (!Array.isArray(db.coffeeSupports)) {
+    db.coffeeSupports = [];
+  }
+
+  const menuItem = COFFEE_MENU[input.coffee_type] || COFFEE_MENU.espresso;
+  const safeCups = Math.min(20, Math.max(1, Math.floor(input.cups)));
+  const amountInr = input.support_mode === 'upi_tip' ? menuItem.priceInr * safeCups : 0;
+
+  const entry: CoffeeSupportEntry = {
+    id: uid('coffee'),
+    supporter_name: input.supporter_name.trim(),
+    hostel_tag: (input.hostel_tag || '').trim(),
+    coffee_type: menuItem.id,
+    cups: safeCups,
+    amount_inr: amountInr,
+    support_mode: input.support_mode,
+    upi_reference: (input.upi_reference || '').trim(),
+    game_score: Math.max(0, Math.floor(input.game_score || 0)),
+    note: (input.note || '').trim(),
+    created_at: new Date().toISOString(),
+  };
+
+  db.coffeeSupports.unshift(entry);
+  emitRealtimeEvent('coffee', { type: 'coffee_bought', entryId: entry.id, cups: entry.cups });
+  persistDemoDb();
+
+  return {
+    entry,
+    summary: getCoffeeSupportSummaryDemo(),
+  };
 }
 

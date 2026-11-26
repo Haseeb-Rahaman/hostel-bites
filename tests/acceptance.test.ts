@@ -2,8 +2,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   computeSellerAnalyticsDemo,
   createSellerStoreDemo,
+  getCoffeeSupportSummaryDemo,
   getDemoDb,
   placeOrderDemo,
+  recordCoffeeSupportDemo,
   recordStockPurchaseDemo,
   releaseExpiredReservationsDemo,
   resetDemoDb,
@@ -598,5 +600,40 @@ describe('HostelBites Acceptance Tests (Tests 1–13)', () => {
     expect(items.find((i) => i.name === 'Pepsi')?.category).toBe('drinks');
     expect(items.find((i) => i.name === "Red Lay's")?.category).toBe('snacks');
     expect(items.find((i) => i.name === "Red Lay's")?.selling_price).toBe(25);
+  });
+
+  it('TEST 16 — Developer Coffee counter tracks game brews, UPI tips, and leaderboard', () => {
+    const first = recordCoffeeSupportDemo({
+      supporter_name: 'Arjun',
+      hostel_tag: 'Boys Hostel',
+      coffee_type: 'espresso',
+      cups: 2,
+      support_mode: 'game_brew',
+      game_score: 145,
+      note: 'Great app!',
+    });
+    expect(first.entry.amount_inr).toBe(0);
+    expect(first.summary.total_cups).toBe(2);
+    expect(first.summary.total_game_cups).toBe(2);
+
+    const second = recordCoffeeSupportDemo({
+      supporter_name: 'Riya',
+      hostel_tag: 'Girls Hostel',
+      coffee_type: 'cold_brew',
+      cups: 3,
+      support_mode: 'upi_tip',
+      upi_reference: 'UTR999',
+      game_score: 0,
+      note: 'Midnight coding fuel!',
+    });
+    expect(second.entry.amount_inr).toBe(59 * 3);
+
+    const summary = getCoffeeSupportSummaryDemo();
+    expect(summary.total_cups).toBe(5);
+    expect(summary.total_supporters).toBe(2);
+    expect(summary.total_upi_cups).toBe(3);
+    expect(summary.total_amount_inr).toBe(177);
+    expect(summary.top_supporters[0].supporter_name).toBe('Riya');
+    expect(summary.top_supporters[0].total_cups).toBe(3);
   });
 });
