@@ -289,7 +289,7 @@ export interface PlatformSettings {
   developer_upi_id?: string;
 }
 
-export type CoffeeType = 'espresso' | 'filter_coffee' | 'cold_brew' | 'midnight_fuel';
+export type CoffeeType = 'espresso' | 'midnight_fuel';
 export type CoffeeSupportMode = 'upi_tip';
 
 export interface CoffeeSupportEntry {

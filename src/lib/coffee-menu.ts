@@ -12,23 +12,9 @@ export const COFFEE_MENU: Record<CoffeeType, CoffeeMenuItem> = {
   espresso: {
     id: 'espresso',
     label: 'Midnight Espresso',
-    priceInr: 20,
+    priceInr: 25,
     emoji: '☕',
     tagline: 'Quick 1-shot bug squash',
-  },
-  filter_coffee: {
-    id: 'filter_coffee',
-    label: 'Filter Coffee',
-    priceInr: 35,
-    emoji: '🫖',
-    tagline: 'Classic campus tumbler',
-  },
-  cold_brew: {
-    id: 'cold_brew',
-    label: 'Iced Cold Brew',
-    priceInr: 59,
-    emoji: '🧊',
-    tagline: 'Chilled server-deploy energy',
   },
   midnight_fuel: {
     id: 'midnight_fuel',
@@ -41,8 +27,6 @@ export const COFFEE_MENU: Record<CoffeeType, CoffeeMenuItem> = {
 
 export const COFFEE_MENU_LIST: CoffeeMenuItem[] = [
   COFFEE_MENU.espresso,
-  COFFEE_MENU.filter_coffee,
-  COFFEE_MENU.cold_brew,
   COFFEE_MENU.midnight_fuel,
 ];
 

@@ -6,7 +6,7 @@ import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 const createCoffeeSchema = z.object({
   supporter_name: z.string().trim().min(2, 'Enter your name or nickname').max(40),
   hostel_tag: z.string().trim().max(40).optional().default(''),
-  coffee_type: z.enum(['espresso', 'filter_coffee', 'cold_brew', 'midnight_fuel']).default('espresso'),
+  coffee_type: z.enum(['espresso', 'midnight_fuel']).default('espresso'),
   cups: z.number().int().min(1).max(20).default(1),
   upi_reference: z.string().trim().max(80).optional().default(''),
   game_score: z.number().int().min(0).max(5000).optional().default(0),

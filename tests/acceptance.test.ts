@@ -612,24 +612,24 @@ describe('HostelBites Acceptance Tests (Tests 1–13)', () => {
       game_score: 145,
       note: 'Great app!',
     });
-    expect(first.entry.amount_inr).toBe(40);
+    expect(first.entry.amount_inr).toBe(50);
     expect(first.summary.total_cups).toBe(2);
 
     const second = recordCoffeeSupportDemo({
       supporter_name: 'Riya',
       hostel_tag: 'Girls Hostel',
-      coffee_type: 'cold_brew',
+      coffee_type: 'midnight_fuel',
       cups: 3,
       upi_reference: 'UTR999',
       game_score: 0,
       note: 'Midnight coding fuel!',
     });
-    expect(second.entry.amount_inr).toBe(59 * 3);
+    expect(second.entry.amount_inr).toBe(99 * 3);
 
     const summary = getCoffeeSupportSummaryDemo();
     expect(summary.total_cups).toBe(5);
     expect(summary.total_supporters).toBe(2);
-    expect(summary.total_amount_inr).toBe(40 + 177);
+    expect(summary.total_amount_inr).toBe(50 + 297);
     expect(summary.top_supporters[0].supporter_name).toBe('Riya');
     expect(summary.top_supporters[0].total_cups).toBe(3);
   });
