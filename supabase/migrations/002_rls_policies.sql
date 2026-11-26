@@ -59,6 +59,7 @@ CREATE POLICY "Admin manage categories" ON categories FOR ALL USING (is_platform
 
 -- Profiles
 CREATE POLICY "Users read own profile" ON profiles FOR SELECT USING (id = auth.uid() OR is_platform_admin());
+CREATE POLICY "Users insert own non-admin profile" ON profiles FOR INSERT WITH CHECK (id = auth.uid() AND role IN ('customer', 'seller'));
 CREATE POLICY "Users update own profile" ON profiles FOR UPDATE USING (id = auth.uid()) WITH CHECK (id = auth.uid());
 CREATE POLICY "Admin manage profiles" ON profiles FOR ALL USING (is_platform_admin());
 
@@ -75,6 +76,12 @@ CREATE POLICY "Admin manage stores" ON seller_stores FOR ALL USING (is_platform_
 -- Seller Memberships & Applications
 CREATE POLICY "Seller read own memberships" ON seller_memberships
   FOR SELECT USING (user_id = auth.uid() OR is_store_member(store_id) OR is_platform_admin());
+CREATE POLICY "Store owner insert owner membership" ON seller_memberships
+  FOR INSERT WITH CHECK (
+    user_id = auth.uid()
+    AND member_role = 'owner'
+    AND EXISTS (SELECT 1 FROM seller_stores s WHERE s.id = store_id AND s.owner_id = auth.uid())
+  );
 CREATE POLICY "Admin manage memberships" ON seller_memberships FOR ALL USING (is_platform_admin());
 
 CREATE POLICY "Users manage own applications" ON seller_applications
