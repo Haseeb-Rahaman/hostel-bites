@@ -7,7 +7,6 @@ import {
   Campus,
   Category,
   CoffeeSupportEntry,
-  CoffeeSupportMode,
   CoffeeSupportSummary,
   CoffeeTopSupporter,
   CoffeeType,
@@ -846,8 +845,6 @@ export function getCoffeeSupportSummaryDemo(): CoffeeSupportSummary {
   const entries = db.coffeeSupports || [];
 
   let totalCups = 0;
-  let totalGameCups = 0;
-  let totalUpiCups = 0;
   let totalAmountInr = 0;
   const distinctSupporters = new Set<string>();
   const leaderboard = new Map<string, CoffeeTopSupporter>();
@@ -855,11 +852,6 @@ export function getCoffeeSupportSummaryDemo(): CoffeeSupportSummary {
   for (const entry of entries) {
     totalCups += entry.cups;
     totalAmountInr += entry.amount_inr;
-    if (entry.support_mode === 'upi_tip') {
-      totalUpiCups += entry.cups;
-    } else {
-      totalGameCups += entry.cups;
-    }
 
     const key = entry.supporter_name.trim().toLowerCase();
     distinctSupporters.add(key);
@@ -885,8 +877,6 @@ export function getCoffeeSupportSummaryDemo(): CoffeeSupportSummary {
   return {
     total_cups: totalCups,
     total_supporters: distinctSupporters.size,
-    total_game_cups: totalGameCups,
-    total_upi_cups: totalUpiCups,
     total_amount_inr: totalAmountInr,
     developer_name: db.settings.developer_name?.trim() || 'HostelBites Dev',
     developer_upi_id: db.settings.developer_upi_id?.trim() || '',
@@ -900,7 +890,6 @@ export function recordCoffeeSupportDemo(input: {
   hostel_tag?: string;
   coffee_type: CoffeeType;
   cups: number;
-  support_mode: CoffeeSupportMode;
   upi_reference?: string;
   game_score?: number;
   note?: string;
@@ -912,7 +901,7 @@ export function recordCoffeeSupportDemo(input: {
 
   const menuItem = COFFEE_MENU[input.coffee_type] || COFFEE_MENU.espresso;
   const safeCups = Math.min(20, Math.max(1, Math.floor(input.cups)));
-  const amountInr = input.support_mode === 'upi_tip' ? menuItem.priceInr * safeCups : 0;
+  const amountInr = menuItem.priceInr * safeCups;
 
   const entry: CoffeeSupportEntry = {
     id: uid('coffee'),
@@ -921,7 +910,7 @@ export function recordCoffeeSupportDemo(input: {
     coffee_type: menuItem.id,
     cups: safeCups,
     amount_inr: amountInr,
-    support_mode: input.support_mode,
+    support_mode: 'upi_tip',
     upi_reference: (input.upi_reference || '').trim(),
     game_score: Math.max(0, Math.floor(input.game_score || 0)),
     note: (input.note || '').trim(),

@@ -15,7 +15,6 @@ import {
   RotateCcw,
   Sparkles,
   Trophy,
-  Wallet,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth, useRealtime } from '@/components/providers/app-providers';
@@ -26,7 +25,7 @@ import {
   getBaristaRank,
   getCaffeineStage,
 } from '@/lib/coffee-menu';
-import { CoffeeSupportMode, CoffeeSupportSummary, CoffeeType } from '@/types/domain';
+import { CoffeeSupportSummary, CoffeeType } from '@/types/domain';
 import { cn, formatINR } from '@/lib/utils';
 
 interface FallingItem {
@@ -88,7 +87,6 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
   const nextIdRef = useRef(1);
 
   // Support form state
-  const [supportMode, setSupportMode] = useState<CoffeeSupportMode>('game_brew');
   const [coffeeType, setCoffeeType] = useState<CoffeeType>('espresso');
   const [cups, setCups] = useState(1);
   const [supporterNameInput, setSupporterNameInput] = useState('');
@@ -143,8 +141,6 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
         if (prev <= 1) {
           window.clearInterval(interval);
           setLastScore(scoreRef.current);
-          const rank = getBaristaRank(scoreRef.current);
-          setCups(rank.unlockedCups);
           setGamePhase('finished');
           return 0;
         }
@@ -399,8 +395,7 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
           hostel_tag: hostelTag.trim(),
           coffee_type: coffeeType,
           cups,
-          support_mode: supportMode,
-          upi_reference: supportMode === 'upi_tip' ? upiReference.trim() : '',
+          upi_reference: upiReference.trim(),
           game_score: lastScore,
           note: note.trim(),
         }),
@@ -438,8 +433,9 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
             Buy the Developer a Coffee
           </h1>
           <p className="text-xs sm:text-sm font-medium text-[#3B332B] max-w-2xl">
-            Play the 15-second Barista Catcher mini-game to brew free cheer cups, or send a real UPI
-            coffee to {summary.developer_name} and put your name on the live campus leaderboard!
+            Play the 15-second Barista Catcher mini-game for a high-score badge, buy{' '}
+            {summary.developer_name} a coffee via UPI, and put your name on the live campus
+            leaderboard!
           </p>
         </div>
         <Link
@@ -460,7 +456,7 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
             <span className="text-2xl">☕</span>
           </div>
           <div className="text-[11px] font-bold text-[#000000]">
-            {summary.total_upi_cups} UPI • {summary.total_game_cups} Game Brews
+            Total cups bought for developer
           </div>
         </div>
 
@@ -575,8 +571,8 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
                   Ready to Brew for the Dev?
                 </div>
                 <p className="text-xs text-[#F5DECD] max-w-xs">
-                  Drag mouse / finger or use arrow keys to catch ingredients. Score higher to unlock up
-                  to 3 free Cheer Coffees!
+                  Drag mouse / finger or use arrow keys to catch ingredients and earn a high-score
+                  badge for the Coffee Wall!
                 </p>
                 <Button type="button" size="lg" onClick={startGame}>
                   <Play className="h-4 w-4" /> Start 15s Brew Game
@@ -591,8 +587,8 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
                   FINAL SCORE: {lastScore}
                 </div>
                 <p className="text-xs text-[#F5DECD] max-w-xs">
-                  You unlocked <strong>{baristaRank.unlockedCups} Cheer Cup(s)</strong>! Submit your
-                  name on the right to add them to the live counter.
+                  Your score is attached to your Coffee Wall badge! Buy a coffee on the right to
+                  claim your leaderboard spot.
                 </p>
                 <Button type="button" variant="secondary" onClick={startGame}>
                   <RotateCcw className="h-4 w-4" /> Play Again
@@ -639,45 +635,11 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-black text-lg uppercase flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-[#E6753E]" />
-              Send Your Coffee
+              Buy Developer a Coffee
             </h2>
             {lastScore > 0 && (
               <Badge variant="success">Game Score: {lastScore} pts</Badge>
             )}
-          </div>
-
-          {/* Mode Toggle */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => setSupportMode('game_brew')}
-              className={cn(
-                'p-2.5 border-2 border-[#000000] text-left transition-all cursor-pointer',
-                supportMode === 'game_brew'
-                  ? 'bg-[#62CEB9] shadow-[3px_3px_0px_#000000]'
-                  : 'bg-[#F5DECD] hover:bg-[#FFF9EB]'
-              )}
-            >
-              <div className="text-xs font-black uppercase flex items-center gap-1.5">
-                <Gamepad2 className="h-3.5 w-3.5" /> Free Cheer Coffee
-              </div>
-              <div className="text-[11px] text-[#3B332B]">Count your brewed cups for free</div>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSupportMode('upi_tip')}
-              className={cn(
-                'p-2.5 border-2 border-[#000000] text-left transition-all cursor-pointer',
-                supportMode === 'upi_tip'
-                  ? 'bg-[#F1B84A] shadow-[3px_3px_0px_#000000]'
-                  : 'bg-[#F5DECD] hover:bg-[#FFF9EB]'
-              )}
-            >
-              <div className="text-xs font-black uppercase flex items-center gap-1.5">
-                <Wallet className="h-3.5 w-3.5" /> Real UPI Coffee
-              </div>
-              <div className="text-[11px] text-[#3B332B]">Send ₹ via UPI + join leaderboard</div>
-            </button>
           </div>
 
           {/* Drink Selection */}
@@ -702,9 +664,7 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
                     <span>
                       {item.emoji} {item.label}
                     </span>
-                    {supportMode === 'upi_tip' && (
-                      <span className="font-mono">₹{item.priceInr}</span>
-                    )}
+                    <span className="font-mono">₹{item.priceInr}</span>
                   </div>
                   <div
                     className={cn(
@@ -741,53 +701,51 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
             </div>
           </div>
 
-          {/* UPI Info Box if UPI Tip selected */}
-          {supportMode === 'upi_tip' && (
-            <div className="border-2 border-[#000000] bg-[#FFF9EB] p-3 space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-black">
-                <span>Total Coffee Tip:</span>
-                <span className="font-mono text-base">{formatINR(tipTotalInr)}</span>
-              </div>
-              {summary.developer_upi_id ? (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 border-2 border-[#000000] bg-[#FDF6EC] px-2.5 py-1.5 text-xs">
-                    <span className="font-mono font-bold truncate">{summary.developer_upi_id}</span>
-                    <button
-                      type="button"
-                      onClick={copyUpi}
-                      className="inline-flex items-center gap-1 font-black uppercase text-[11px] shrink-0 cursor-pointer hover:underline"
-                    >
-                      {copiedUpi ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copiedUpi ? 'Copied' : 'Copy'}
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-2 items-center">
-                    <a
-                      href={upiDeepLink}
-                      className="inline-flex items-center gap-1.5 border-2 border-[#000000] bg-[#62CEB9] px-3 py-1.5 text-xs font-black uppercase text-[#000000] shadow-[2px_2px_0px_#000000] hover:bg-[#F1B84A]"
-                    >
-                      Pay {formatINR(tipTotalInr)} in UPI App <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-[11px] text-[#92400E]">
-                  Developer UPI ID is not configured in Platform Settings yet — you can still record a
-                  pledge below or switch to Free Cheer Coffee!
-                </p>
-              )}
-              <div>
-                <label className="block text-[11px] text-[#3B332B] mb-1">
-                  UPI Reference / UTR (optional)
-                </label>
-                <Input
-                  value={upiReference}
-                  onChange={(e) => setUpiReference(e.target.value)}
-                  placeholder="e.g. 429188273612"
-                />
-              </div>
+          {/* UPI Tip Box */}
+          <div className="border-2 border-[#000000] bg-[#FFF9EB] p-3 space-y-2.5">
+            <div className="flex items-center justify-between text-xs font-black">
+              <span>Total Coffee Tip:</span>
+              <span className="font-mono text-base">{formatINR(tipTotalInr)}</span>
             </div>
-          )}
+            {summary.developer_upi_id ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2 border-2 border-[#000000] bg-[#FDF6EC] px-2.5 py-1.5 text-xs">
+                  <span className="font-mono font-bold truncate">{summary.developer_upi_id}</span>
+                  <button
+                    type="button"
+                    onClick={copyUpi}
+                    className="inline-flex items-center gap-1 font-black uppercase text-[11px] shrink-0 cursor-pointer hover:underline"
+                  >
+                    {copiedUpi ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedUpi ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2 items-center">
+                  <a
+                    href={upiDeepLink}
+                    className="inline-flex items-center gap-1.5 border-2 border-[#000000] bg-[#62CEB9] px-3 py-1.5 text-xs font-black uppercase text-[#000000] shadow-[2px_2px_0px_#000000] hover:bg-[#F1B84A]"
+                  >
+                    Pay {formatINR(tipTotalInr)} in UPI App <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <p className="text-[11px] text-[#92400E]">
+                Developer UPI ID is not configured in Platform Settings yet — ask the admin to add
+                their UPI ID in Platform Settings to enable instant UPI deep links.
+              </p>
+            )}
+            <div>
+              <label className="block text-[11px] text-[#3B332B] mb-1">
+                UPI Reference / UTR (optional)
+              </label>
+              <Input
+                value={upiReference}
+                onChange={(e) => setUpiReference(e.target.value)}
+                placeholder="e.g. 429188273612"
+              />
+            </div>
+          </div>
 
           {/* Supporter details */}
           <div className="grid sm:grid-cols-2 gap-3">
@@ -826,10 +784,8 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
           <Button type="submit" size="lg" className="w-full" disabled={submitting}>
             <Coffee className="h-4 w-4" />
             {submitting
-              ? 'Brewing...'
-              : supportMode === 'upi_tip'
-              ? `Log ${cups} Coffee (${formatINR(tipTotalInr)}) to Counter`
-              : `Send ${cups} Free Cheer Coffee${cups > 1 ? 's' : ''}`}
+              ? 'Recording...'
+              : `Buy ${cups} Coffee${cups > 1 ? 's' : ''} (${formatINR(tipTotalInr)})`}
           </Button>
         </form>
       </div>
@@ -904,11 +860,7 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
                             {entry.hostel_tag}
                           </span>
                         )}
-                        <Badge variant={entry.support_mode === 'upi_tip' ? 'lime' : 'default'}>
-                          {entry.support_mode === 'upi_tip'
-                            ? `UPI Tip ${formatINR(entry.amount_inr)}`
-                            : 'Game Brew'}
-                        </Badge>
+                        <Badge variant="lime">{formatINR(entry.amount_inr)}</Badge>
                         {entry.game_score > 0 && (
                           <span className="text-[10px] font-mono font-bold text-[#3B332B]">
                             {entry.game_score} pts

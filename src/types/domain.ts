@@ -290,7 +290,7 @@ export interface PlatformSettings {
 }
 
 export type CoffeeType = 'espresso' | 'filter_coffee' | 'cold_brew' | 'midnight_fuel';
-export type CoffeeSupportMode = 'game_brew' | 'upi_tip';
+export type CoffeeSupportMode = 'upi_tip';
 
 export interface CoffeeSupportEntry {
   id: string;
@@ -316,8 +316,6 @@ export interface CoffeeTopSupporter {
 export interface CoffeeSupportSummary {
   total_cups: number;
   total_supporters: number;
-  total_game_cups: number;
-  total_upi_cups: number;
   total_amount_inr: number;
   developer_name: string;
   developer_upi_id: string;

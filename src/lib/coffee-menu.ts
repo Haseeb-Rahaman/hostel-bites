@@ -67,11 +67,10 @@ export function getCaffeineStage(totalCups: number): {
 
 export function getBaristaRank(score: number): {
   title: string;
-  unlockedCups: number;
 } {
-  if (score >= 200) return { title: 'Grandmaster Roaster', unlockedCups: 3 };
-  if (score >= 120) return { title: 'Turbo Barista', unlockedCups: 2 };
-  if (score >= 40) return { title: 'Midnight Brewer', unlockedCups: 1 };
-  return { title: 'Apprentice Pourer', unlockedCups: 1 };
+  if (score >= 200) return { title: 'Grandmaster Roaster' };
+  if (score >= 120) return { title: 'Turbo Barista' };
+  if (score >= 40) return { title: 'Midnight Brewer' };
+  return { title: 'Apprentice Pourer' };
 }
 

@@ -8,7 +8,6 @@ const createCoffeeSchema = z.object({
   hostel_tag: z.string().trim().max(40).optional().default(''),
   coffee_type: z.enum(['espresso', 'filter_coffee', 'cold_brew', 'midnight_fuel']).default('espresso'),
   cups: z.number().int().min(1).max(20).default(1),
-  support_mode: z.enum(['game_brew', 'upi_tip']).default('game_brew'),
   upi_reference: z.string().trim().max(80).optional().default(''),
   game_score: z.number().int().min(0).max(5000).optional().default(0),
   note: z.string().trim().max(140).optional().default(''),

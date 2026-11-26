@@ -294,8 +294,8 @@ export function HomeClient({
               Fuel the HostelBites Developer!
             </h2>
             <p className="text-xs font-medium text-[#3B332B] max-w-xl">
-              Play the 15-second Barista Catcher mini-game or tip a real coffee via UPI and climb
-              the live campus Coffee Wall leaderboard.
+              Play the 15-second Barista Catcher mini-game, buy the developer a coffee via UPI, and
+              climb the live campus Coffee Wall leaderboard.
             </p>
           </div>
           <Link
