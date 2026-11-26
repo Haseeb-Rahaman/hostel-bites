@@ -10,6 +10,7 @@ import { CustomerShell } from '@/components/customer/customer-shell';
 import { StoreCard } from '@/components/customer/store-card';
 import { ProductCard } from '@/components/customer/product-card';
 import { FoodTruckShowcase } from '@/components/customer/food-truck';
+import { NotFoundPan } from '@/components/customer/not-found-pan';
 import { BurritoToggle } from '@/components/ui/burrito-toggle';
 import { Button } from '@/components/ui/primitives';
 import { useCampusLocation, useRealtime } from '@/components/providers/app-providers';
@@ -306,9 +307,19 @@ export function HomeClient({
           </div>
 
           {filteredStores.length === 0 ? (
-            <div className="brutal-card p-8 text-center text-sm font-bold text-[#3B332B]">
-              No {activeHostel ? `${activeHostel.name} ` : ''}vendors match your current filters.
-            </div>
+            <NotFoundPan
+              embedded
+              title="Item Not Found !"
+              subtitle={`No ${activeHostel ? `${activeHostel.name} ` : ''}vendors or items match your current filters.`}
+              actionLabel="Reset Filters"
+              onAction={() => {
+                setSelectedCategory('all');
+                setOpenNow(false);
+                setPickupOnly(false);
+                setDeliveryOnly(false);
+                setUnder50(false);
+              }}
+            />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredStores.map((store) => (

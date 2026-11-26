@@ -6,6 +6,7 @@ import { Search, SlidersHorizontal } from 'lucide-react';
 import { CustomerShell } from '@/components/customer/customer-shell';
 import { StoreCard } from '@/components/customer/store-card';
 import { ProductCard } from '@/components/customer/product-card';
+import { NotFoundPan } from '@/components/customer/not-found-pan';
 import { Input, Select } from '@/components/ui/primitives';
 import { Campus, Category, Hostel, PublicProduct, SellerStore } from '@/types/domain';
 import { useCampusLocation, useRealtime } from '@/components/providers/app-providers';
@@ -168,9 +169,23 @@ function ExploreContent() {
             <section className="space-y-3">
               <h2 className="text-lg font-bold">Products ({catalog.products.length})</h2>
               {catalog.products.length === 0 ? (
-                <div className="brutal-card p-10 text-center text-sm text-[#3B332B]">
-                  No products found matching your search.
-                </div>
+                <NotFoundPan
+                  embedded
+                  title="Item Not Found !"
+                  subtitle={
+                    q.trim()
+                      ? `No available products matched "${q.trim()}" in ${activeHostel?.name || 'this hostel'}.`
+                      : `No products match your current filters in ${activeHostel?.name || 'this hostel'}.`
+                  }
+                  actionLabel="Clear Search & Filters"
+                  onAction={() => {
+                    setQ('');
+                    setCategory('all');
+                    setFulfilment('all');
+                    setUnder50(false);
+                    setOpenNow(false);
+                  }}
+                />
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {catalog.products.map((product) => (

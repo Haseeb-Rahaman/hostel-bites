@@ -4,8 +4,9 @@ import React, { use, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Clock, MapPin, Star, Truck } from 'lucide-react';
 import { CustomerShell } from '@/components/customer/customer-shell';
+import { NotFoundPan } from '@/components/customer/not-found-pan';
 import { ProductCard } from '@/components/customer/product-card';
-import { Badge, Button } from '@/components/ui/primitives';
+import { Badge } from '@/components/ui/primitives';
 import { Campus, Category, Hostel, PublicProduct, SellerStore } from '@/types/domain';
 import { formatINR } from '@/lib/utils';
 import { useRealtime } from '@/components/providers/app-providers';
@@ -64,14 +65,12 @@ export default function StorePage({ params }: { params: Promise<{ slug: string }
   if (!store) {
     return (
       <CustomerShell campuses={campuses} hostels={hostels}>
-        <div className="mx-auto max-w-3xl px-4 py-16 text-center space-y-4">
-          <h1 className="text-2xl font-black">Store Not Found or Pending Approval</h1>
-          <p className="text-sm text-[#3B332B]">
-            Only approved HostelBites stores are visible to customers.
-          </p>
-          <Link href="/">
-            <Button>Back to Marketplace</Button>
-          </Link>
+        <div className="mx-auto max-w-3xl px-4 py-10">
+          <NotFoundPan
+            embedded
+            title="Item Not Found !"
+            subtitle="This store was not found or is still awaiting Platform Admin approval."
+          />
         </div>
       </CustomerShell>
     );
@@ -196,9 +195,13 @@ export default function StorePage({ params }: { params: Promise<{ slug: string }
         </div>
 
         {visibleProducts.length === 0 ? (
-          <div className="brutal-card p-10 text-center text-sm font-bold text-[#3B332B]">
-            No items added by this seller yet.
-          </div>
+          <NotFoundPan
+            embedded
+            title="Item Not Found !"
+            subtitle="No items available in this category yet."
+            actionLabel={selectedCat !== 'all' ? 'Show All Items' : undefined}
+            onAction={selectedCat !== 'all' ? () => setSelectedCat('all') : undefined}
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {visibleProducts.map((product) => (

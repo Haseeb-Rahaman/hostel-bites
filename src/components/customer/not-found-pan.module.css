@@ -10,6 +10,13 @@
   overflow-x: hidden;
 }
 
+.embedded {
+  min-height: auto;
+  border: 3px solid #000000;
+  box-shadow: 5px 5px 0px #000000;
+  padding: 2.5rem 1rem;
+}
+
 .container {
   width: 100%;
   max-width: 720px;
