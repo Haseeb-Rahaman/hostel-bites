@@ -1,15 +1,28 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, CheckCircle2, Clock, ImagePlus, QrCode, Trash2, Wallet } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, ImagePlus, Maximize2, QrCode, Trash2, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomerShell } from '@/components/customer/customer-shell';
 import { useAuth, useCart } from '@/components/providers/app-providers';
 import { Badge, Button, Input, Select, Textarea } from '@/components/ui/primitives';
 import { Campus, FulfilmentMethod, Hostel, PaymentMethod, SellerStore } from '@/types/domain';
 import { formatINR } from '@/lib/utils';
+
+const ParkRideCanvas = dynamic(
+  () => import('@/components/customer/park-ride-canvas').then((m) => m.ParkRideCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-full w-full flex items-center justify-center bg-[#dce9df] text-xs font-bold uppercase text-[#222222]">
+        Loading 3D Delivery Ride...
+      </div>
+    ),
+  }
+);
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -460,9 +473,9 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Summary */}
-          <div className="md:col-span-5">
-            <div className="brutal-card brutal-shadow-lime p-5 space-y-4 bg-[#FDF6EC] sticky top-24">
+          {/* Summary + 3D Delivery Ride */}
+          <div className="md:col-span-5 space-y-5">
+            <div className="brutal-card brutal-shadow-lime p-5 space-y-4 bg-[#FDF6EC]">
               <div className="flex items-center justify-between">
                 <h3 className="font-black text-lg">{cart.sellerName}</h3>
                 {store && (
@@ -507,6 +520,23 @@ export default function CheckoutPage() {
                 <CheckCircle2 className="h-4 w-4" />
                 {submitting ? 'Placing Order...' : `Place Order · ${formatINR(total)}`}
               </Button>
+            </div>
+
+            <div className="brutal-card overflow-hidden bg-[#FDF6EC]">
+              <div className="flex items-center justify-between px-3 py-2 border-b-[3px] border-[#000000] bg-[#62CEB9]">
+                <span className="text-xs font-black uppercase text-[#000000]">
+                  Campus Express Rider
+                </span>
+                <Link
+                  href="/ride"
+                  className="inline-flex items-center gap-1 text-[11px] font-black uppercase text-[#000000] hover:underline"
+                >
+                  <Maximize2 className="h-3 w-3" /> Fullscreen
+                </Link>
+              </div>
+              <div className="h-[260px]">
+                <ParkRideCanvas />
+              </div>
             </div>
           </div>
         </form>

@@ -1,8 +1,9 @@
 'use client';
 
 import React, { use, useCallback, useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, Clock, PackageCheck, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, Maximize2, PackageCheck, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomerShell } from '@/components/customer/customer-shell';
 import { PaymentProofViewer } from '@/components/customer/payment-proof-viewer';
@@ -10,6 +11,18 @@ import { Badge, Button } from '@/components/ui/primitives';
 import { Order, OrderStatus } from '@/types/domain';
 import { formatINR } from '@/lib/utils';
 import { useRealtime } from '@/components/providers/app-providers';
+
+const ParkRideCanvas = dynamic(
+  () => import('@/components/customer/park-ride-canvas').then((m) => m.ParkRideCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-full w-full flex items-center justify-center bg-[#dce9df] text-xs font-bold uppercase text-[#222222]">
+        Loading 3D Delivery Ride...
+      </div>
+    ),
+  }
+);
 
 const DELIVERY_STAGES: Array<{ key: OrderStatus; label: string }> = [
   { key: 'pending_acceptance', label: 'Pending Acceptance' },
@@ -197,6 +210,27 @@ export default function OrderTrackingPage({ params }: { params: Promise<{ id: st
             </div>
           )}
         </div>
+
+        {!isTerminalNegative && order.status !== 'completed' && (
+          <div className="brutal-card overflow-hidden bg-[#FDF6EC]">
+            <div className="flex items-center justify-between px-4 py-2 border-b-[3px] border-[#000000] bg-[#62CEB9]">
+              <span className="text-xs font-black uppercase text-[#000000]">
+                {order.status === 'out_for_delivery'
+                  ? 'Rider En Route to Your Hostel!'
+                  : 'Express Delivery Simulation'}
+              </span>
+              <Link
+                href="/ride"
+                className="inline-flex items-center gap-1 text-[11px] font-black uppercase text-[#000000] hover:underline"
+              >
+                <Maximize2 className="h-3 w-3" /> Fullscreen
+              </Link>
+            </div>
+            <div className="h-[280px]">
+              <ParkRideCanvas />
+            </div>
+          </div>
+        )}
 
         {/* Payment & Items */}
         <div className="grid sm:grid-cols-2 gap-4">

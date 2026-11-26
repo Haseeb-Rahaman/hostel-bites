@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useCallback, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Flame, Maximize2, Search, Sparkles, Tag, Timer, Zap } from 'lucide-react';
+import { Flame, Search, Sparkles, Tag, Timer, Zap } from 'lucide-react';
 import { Campus, Category, Hostel, PublicProduct, SellerStore } from '@/types/domain';
 import { CustomerShell } from '@/components/customer/customer-shell';
 import { StoreCard } from '@/components/customer/store-card';
@@ -15,18 +14,6 @@ import { BurritoToggle } from '@/components/ui/burrito-toggle';
 import { Button } from '@/components/ui/primitives';
 import { useCampusLocation, useRealtime } from '@/components/providers/app-providers';
 import { cn } from '@/lib/utils';
-
-const ParkRideCanvas = dynamic(
-  () => import('@/components/customer/park-ride-canvas').then((m) => m.ParkRideCanvas),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="h-full w-full flex items-center justify-center bg-[#dce9df] text-xs font-bold uppercase text-[#222222]">
-        Loading 3D Park Ride...
-      </div>
-    ),
-  }
-);
 
 export function HomeClient({
   initialData,
@@ -47,7 +34,6 @@ export function HomeClient({
   const [pickupOnly, setPickupOnly] = useState(false);
   const [deliveryOnly, setDeliveryOnly] = useState(false);
   const [under50, setUnder50] = useState(false);
-  const [heroShowcase, setHeroShowcase] = useState<'ride' | 'truck'>('ride');
 
   const refreshCatalog = useCallback(async () => {
     const res = await fetch('/api/catalog', { cache: 'no-store' });
@@ -172,44 +158,8 @@ export function HomeClient({
             </div>
           </div>
 
-          <div className="md:col-span-5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex border-[3px] border-[#000000] bg-[#F5DECD] shadow-[3px_3px_0px_#000000]">
-                <button
-                  type="button"
-                  onClick={() => setHeroShowcase('ride')}
-                  className={cn(
-                    'px-2.5 py-1 text-[11px] font-black uppercase cursor-pointer',
-                    heroShowcase === 'ride' ? 'bg-[#62CEB9] text-[#000000]' : 'text-[#3B332B]'
-                  )}
-                >
-                  3D Park Ride
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setHeroShowcase('truck')}
-                  className={cn(
-                    'px-2.5 py-1 text-[11px] font-black uppercase border-l-[3px] border-[#000000] cursor-pointer',
-                    heroShowcase === 'truck' ? 'bg-[#F1B84A] text-[#000000]' : 'text-[#3B332B]'
-                  )}
-                >
-                  Food Truck
-                </button>
-              </div>
-              <Link
-                href="/ride"
-                className="inline-flex items-center gap-1 border-[3px] border-[#000000] bg-[#FDF6EC] px-2.5 py-1 text-[11px] font-black uppercase text-[#000000] shadow-[3px_3px_0px_#000000] hover:bg-[#F1B84A] transition-colors"
-              >
-                <Maximize2 className="h-3 w-3" /> Fullscreen
-              </Link>
-            </div>
-            {heroShowcase === 'ride' ? (
-              <div className="h-[340px] sm:h-[380px] border-[3px] border-[#000000] shadow-[6px_6px_0px_#000000] overflow-hidden">
-                <ParkRideCanvas />
-              </div>
-            ) : (
-              <FoodTruckShowcase />
-            )}
+          <div className="md:col-span-5">
+            <FoodTruckShowcase />
           </div>
         </div>
       </section>
