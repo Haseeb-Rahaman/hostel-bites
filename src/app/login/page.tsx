@@ -13,7 +13,7 @@ import { safeRedirectPath } from '@/lib/security';
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { refreshAuth, hasPlatformAdmin, loading: authLoading } = useAuth();
+  const { refreshAuth } = useAuth();
   const redirectParam = searchParams.get('redirect');
   const redirect = redirectParam ? safeRedirectPath(redirectParam, '') : null;
 
@@ -66,22 +66,6 @@ function LoginContent() {
               Access student ordering, your seller store, or platform admin.
             </p>
           </div>
-
-          {!authLoading && hasPlatformAdmin === false && (
-            <div className="border-2 border-[#000000] bg-[#F1B84A] p-3 space-y-2 text-xs text-[#000000]">
-              <div className="font-black uppercase">No Admin Configured Yet</div>
-              <p>
-                On a fresh Netlify deployment, set <code>ADMIN_EMAIL</code> &amp;{' '}
-                <code>ADMIN_PASSWORD</code> in Netlify Env Vars or create the initial admin now.
-              </p>
-              <Link
-                href="/platform"
-                className="inline-block border-2 border-[#000000] bg-[#FDF6EC] px-2.5 py-1 font-black uppercase hover:bg-[#62CEB9]"
-              >
-                Set Up Platform Admin →
-              </Link>
-            </div>
-          )}
 
           <form
             onSubmit={(e) => {

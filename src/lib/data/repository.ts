@@ -57,19 +57,6 @@ export async function getActiveBackend(): Promise<{
   return { mode: 'supabase', supabase, schemaReady: true };
 }
 
-export async function hasPlatformAdmin(): Promise<boolean> {
-  const { mode, supabase } = await getActiveBackend();
-  if (mode === 'supabase' && supabase) {
-    const { count } = await supabase
-      .from('profiles')
-      .select('id', { count: 'exact', head: true })
-      .eq('role', 'platform_admin');
-    return (count ?? 0) > 0;
-  }
-  const db = getDemoDb();
-  return db.profiles.some((p) => p.role === 'platform_admin');
-}
-
 export async function getMarketplaceCatalog(filters?: {
   q?: string;
   category?: string;

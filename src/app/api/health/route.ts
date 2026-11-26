@@ -1,13 +1,10 @@
 import { NextResponse } from 'next/server';
 import { isSupabaseConfigured } from '@/lib/env';
-import { getActiveBackend, hasPlatformAdmin } from '@/lib/data/repository';
+import { getActiveBackend } from '@/lib/data/repository';
 
 export async function GET() {
   const configured = isSupabaseConfigured();
-  const [backend, adminReady] = await Promise.all([
-    getActiveBackend(),
-    hasPlatformAdmin(),
-  ]);
+  const backend = await getActiveBackend();
 
   return NextResponse.json({
     status: 'ok',
@@ -15,7 +12,6 @@ export async function GET() {
     mode: backend.mode,
     supabaseConfigured: configured,
     schemaReady: backend.schemaReady,
-    hasPlatformAdmin: adminReady,
     adminEnvConfigured: Boolean(
       process.env.ADMIN_EMAIL?.trim() && process.env.ADMIN_PASSWORD
     ),

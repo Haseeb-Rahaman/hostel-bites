@@ -173,39 +173,6 @@ function ensureConfiguredAdmin(db: DemoDatabase): void {
   }
 }
 
-export function bootstrapInitialAdminDemo(input: {
-  email: string;
-  password: string;
-  full_name: string;
-}): Profile {
-  const db = getDemoDb();
-  if (db.profiles.some((p) => p.role === 'platform_admin')) {
-    throw new Error('Platform Admin is already configured');
-  }
-  const normalizedEmail = input.email.trim().toLowerCase();
-  if (db.profiles.some((p) => p.email.toLowerCase() === normalizedEmail)) {
-    throw new Error('An account with this email already exists');
-  }
-  const profile: Profile = {
-    id: 'user-platform-admin',
-    email: normalizedEmail,
-    full_name: input.full_name.trim(),
-    phone: '+91 90000 00000',
-    role: 'platform_admin',
-    default_campus_id: db.campuses[0]?.id || null,
-    default_hostel_id: null,
-    default_block: '',
-    default_room: '',
-    is_restricted: false,
-    restriction_reason: '',
-    created_at: new Date().toISOString(),
-  };
-  db.profiles.push(profile);
-  db.passwords[normalizedEmail] = hashPassword(input.password);
-  persistDemoDb();
-  return profile;
-}
-
 function writeDbFile(filePath: string, payload: string): boolean {
   try {
     const dir = path.dirname(filePath);

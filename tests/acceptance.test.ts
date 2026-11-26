@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  bootstrapInitialAdminDemo,
   computeSellerAnalyticsDemo,
   createSellerStoreDemo,
   getCoffeeSupportSummaryDemo,
@@ -14,7 +13,6 @@ import {
   submitOrderUpiPaymentDemo,
   transitionOrderStatusDemo,
   verifyCoffeeSupportDemo,
-  verifyPassword,
 } from '@/lib/data/demo-store';
 import { toPublicOrder, toPublicProduct } from '@/lib/data/projections';
 import { getMarketplaceCatalog, upsertSellerProductDemo } from '@/lib/data/repository';
@@ -708,26 +706,5 @@ describe('HostelBites Acceptance Tests (Tests 1–13)', () => {
     expect(updated.payment_method).toBe('upi');
     expect(updated.payment_status).toBe('awaiting_verification');
     expect(updated.payment_proof_url).toBe(proof);
-  });
-
-  it('TEST 18 — Initial Platform Admin bootstrap locks after first admin exists', () => {
-    const db = getDemoDb();
-    db.profiles = db.profiles.filter((p) => p.role !== 'platform_admin');
-
-    const admin = bootstrapInitialAdminDemo({
-      email: 'owner@hostelbites.in',
-      password: 'StrongPassword123',
-      full_name: 'Site Owner',
-    });
-    expect(admin.role).toBe('platform_admin');
-    expect(verifyPassword('StrongPassword123', getDemoDb().passwords['owner@hostelbites.in'])).toBe(true);
-
-    expect(() =>
-      bootstrapInitialAdminDemo({
-        email: 'attacker@hostelbites.in',
-        password: 'OtherPassword123',
-        full_name: 'Second Admin',
-      })
-    ).toThrow(/already configured/i);
   });
 });

@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { toast } from 'sonner';
 import {
   BarChart3,
   Coffee,
@@ -17,7 +16,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '@/components/providers/app-providers';
-import { Button, Input } from '@/components/ui/primitives';
+import { Button } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
@@ -34,103 +33,12 @@ const NAV_ITEMS = [
 export function PlatformShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading, hasPlatformAdmin, refreshAuth, logout } = useAuth();
-  const [adminEmail, setAdminEmail] = useState('admin@hostelbites.in');
-  const [adminName, setAdminName] = useState('Platform Admin');
-  const [adminPassword, setAdminPassword] = useState('');
-  const [creatingAdmin, setCreatingAdmin] = useState(false);
+  const { user, loading, logout } = useAuth();
 
   if (loading) {
     return (
       <div className="min-h-screen brutal-bg-grid p-12 text-center font-black uppercase text-[#000000]">
         Loading Platform Admin...
-      </div>
-    );
-  }
-
-  const handleBootstrapAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCreatingAdmin(true);
-    try {
-      const res = await fetch('/api/platform/bootstrap', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: adminEmail,
-          full_name: adminName,
-          password: adminPassword,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Could not create Platform Admin');
-        return;
-      }
-      await refreshAuth();
-      toast.success('Initial Platform Admin created & signed in!');
-    } catch {
-      toast.error('Network error during admin setup');
-    } finally {
-      setCreatingAdmin(false);
-    }
-  };
-
-  if (!user && hasPlatformAdmin === false) {
-    return (
-      <div className="min-h-screen brutal-bg-grid flex items-center justify-center p-4">
-        <div className="brutal-card max-w-md w-full p-6 space-y-4 bg-[#FDF6EC]">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-8 w-8 text-[#000000]" />
-            <div>
-              <h1 className="text-xl font-black uppercase">Initial Platform Admin Setup</h1>
-              <p className="text-xs text-[#3B332B]">
-                No admin exists yet on this server. Claim the Platform Admin role below.
-              </p>
-            </div>
-          </div>
-          <form onSubmit={handleBootstrapAdmin} className="space-y-3">
-            <div>
-              <label className="block text-xs text-[#3B332B] mb-1">Admin Name *</label>
-              <Input
-                required
-                value={adminName}
-                onChange={(e) => setAdminName(e.target.value)}
-                placeholder="Platform Admin"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-[#3B332B] mb-1">Admin Email *</label>
-              <Input
-                type="email"
-                required
-                value={adminEmail}
-                onChange={(e) => setAdminEmail(e.target.value)}
-                placeholder="admin@hostelbites.in"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-[#3B332B] mb-1">
-                Admin Password * (min 8 chars)
-              </label>
-              <Input
-                type="password"
-                required
-                minLength={8}
-                value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
-                placeholder="Enter a strong password"
-              />
-            </div>
-            <Button type="submit" className="w-full" size="lg" disabled={creatingAdmin}>
-              {creatingAdmin ? 'Creating Admin...' : 'Create Platform Admin & Enter'}
-            </Button>
-          </form>
-          <p className="text-[11px] text-[#3B332B]">
-            Deploying on Netlify? Also set <code>ADMIN_EMAIL</code>, <code>ADMIN_PASSWORD</code>,
-            and <code>AUTH_SECRET</code> in Netlify Environment Variables so admin login persists
-            across cold starts.
-          </p>
-        </div>
       </div>
     );
   }
