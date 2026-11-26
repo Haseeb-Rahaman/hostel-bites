@@ -10,7 +10,6 @@ import { StoreCard } from '@/components/customer/store-card';
 import { ProductCard } from '@/components/customer/product-card';
 import { FoodTruckShowcase } from '@/components/customer/food-truck';
 import { NotFoundPan } from '@/components/customer/not-found-pan';
-import { BurritoToggle } from '@/components/ui/burrito-toggle';
 import { Button } from '@/components/ui/primitives';
 import { useCampusLocation, useRealtime } from '@/components/providers/app-providers';
 import { cn } from '@/lib/utils';
@@ -30,10 +29,6 @@ export function HomeClient({
   const [data, setData] = useState(initialData);
   const [heroQuery, setHeroQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [openNow, setOpenNow] = useState(false);
-  const [pickupOnly, setPickupOnly] = useState(false);
-  const [deliveryOnly, setDeliveryOnly] = useState(false);
-  const [under50, setUnder50] = useState(false);
 
   const refreshCatalog = useCallback(async () => {
     const res = await fetch('/api/catalog', { cache: 'no-store' });
@@ -71,18 +66,8 @@ export function HomeClient({
   const hostelStoreIds = new Set(hostelStores.map((s) => s.id));
   const hostelProducts = data.products.filter((p) => hostelStoreIds.has(p.seller_id));
 
-  const filteredStores = hostelStores.filter((s) => {
-    if (openNow && (!s.is_open || s.is_paused)) return false;
-    if (pickupOnly && !s.pickup_enabled) return false;
-    if (deliveryOnly && !s.delivery_enabled) return false;
-    return true;
-  });
-
-  const filteredStoreIds = new Set(filteredStores.map((s) => s.id));
   const filteredProducts = hostelProducts.filter((p) => {
-    if (!filteredStoreIds.has(p.seller_id)) return false;
     if (selectedCategory !== 'all' && p.category_slug !== selectedCategory) return false;
-    if (under50 && p.selling_price > 50) return false;
     return true;
   });
 
@@ -207,39 +192,6 @@ export function HomeClient({
               </button>
             ))}
           </div>
-
-          {/* Filter pills */}
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <span className="text-xs font-mono font-bold text-[#3B332B] mr-1">Filters:</span>
-            <label className="inline-flex items-center gap-2 px-3 py-1 rounded-none border-2 border-[#000000] bg-[#a9cfbe] text-xs font-black uppercase cursor-pointer shadow-[3px_3px_0px_#000000]">
-              <span>Open Now</span>
-              <BurritoToggle
-                checked={openNow}
-                onChange={setOpenNow}
-                ariaLabel="Filter open stores now"
-                scale={0.28}
-              />
-            </label>
-            {[
-              { label: 'Pickup', active: pickupOnly, toggle: () => setPickupOnly(!pickupOnly) },
-              { label: 'Delivery', active: deliveryOnly, toggle: () => setDeliveryOnly(!deliveryOnly) },
-              { label: 'Under ₹50', active: under50, toggle: () => setUnder50(!under50) },
-            ].map((f) => (
-              <button
-                key={f.label}
-                type="button"
-                onClick={f.toggle}
-                className={cn(
-                  'px-3 py-1.5 rounded-none border-2 border-[#000000] text-xs font-black uppercase transition-all cursor-pointer',
-                  f.active
-                    ? 'bg-[#62CEB9] text-[#000000] shadow-[3px_3px_0px_#000000]'
-                    : 'bg-[#FDF6EC] text-[#000000] hover:bg-[#F1B84A]'
-                )}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
         </section>
 
         {/* Open Near You / Popular Tonight */}
@@ -252,27 +204,21 @@ export function HomeClient({
               </h2>
             </div>
             <span className="text-xs font-mono font-black bg-[#222222] text-[#F1B84A] px-2 py-0.5 border-2 border-[#000000]">
-              {filteredStores.length} STORES
+              {hostelStores.length} STORES
             </span>
           </div>
 
-          {filteredStores.length === 0 ? (
+          {hostelStores.length === 0 ? (
             <NotFoundPan
               embedded
               title="Item Not Found !"
-              subtitle={`No ${activeHostel ? `${activeHostel.name} ` : ''}vendors or items match your current filters.`}
-              actionLabel="Reset Filters"
-              onAction={() => {
-                setSelectedCategory('all');
-                setOpenNow(false);
-                setPickupOnly(false);
-                setDeliveryOnly(false);
-                setUnder50(false);
-              }}
+              subtitle={`No ${activeHostel ? `${activeHostel.name} ` : ''}vendors or items are currently listed.`}
+              actionLabel={selectedCategory !== 'all' ? 'Reset Category' : undefined}
+              onAction={selectedCategory !== 'all' ? () => setSelectedCategory('all') : undefined}
             />
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredStores.map((store) => (
+              {hostelStores.map((store) => (
                 <StoreCard key={store.id} store={store} />
               ))}
             </div>
