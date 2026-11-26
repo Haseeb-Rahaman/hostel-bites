@@ -3,33 +3,43 @@ import { z } from 'zod';
 import { AuthError, requireAuth } from '@/lib/auth/session';
 import { emitRealtimeEvent, getDemoDb, persistDemoDb } from '@/lib/data/demo-store';
 import { getActiveBackend } from '@/lib/data/repository';
+import { isSafeImageUrl } from '@/lib/security';
+
+const safeOptUrl = z
+  .string()
+  .max(500_000, 'Image URL is too large')
+  .refine((v) => isSafeImageUrl(v, { allowHttpLocal: true }), 'Invalid image URL')
+  .optional();
 
 const settingsSchema = z.object({
-  name: z.string().min(2).optional(),
-  description: z.string().optional(),
-  pickup_location: z.string().optional(),
+  name: z.string().min(2).max(100).optional(),
+  description: z.string().max(500).optional(),
+  logo_url: safeOptUrl,
+  banner_url: safeOptUrl,
+  pickup_location: z.string().max(160).optional(),
   is_open: z.boolean().optional(),
   is_paused: z.boolean().optional(),
-  prep_time_minutes: z.number().int().positive().optional(),
-  min_order_amount: z.number().nonnegative().optional(),
+  prep_time_minutes: z.number().int().positive().max(240).optional(),
+  min_order_amount: z.number().nonnegative().max(10_000).optional(),
   pickup_enabled: z.boolean().optional(),
   delivery_enabled: z.boolean().optional(),
-  delivery_fee: z.number().nonnegative().optional(),
-  order_capacity: z.number().int().positive().optional(),
-  upi_id: z.string().optional(),
-  operating_hours: z.object({ open: z.string(), close: z.string() }).optional(),
-  delivery_hostel_ids: z.array(z.string()).optional(),
+  delivery_fee: z.number().nonnegative().max(1_000).optional(),
+  order_capacity: z.number().int().positive().max(500).optional(),
+  upi_id: z.string().max(100).optional(),
+  operating_hours: z.object({ open: z.string().max(10), close: z.string().max(10) }).optional(),
+  delivery_hostel_ids: z.array(z.string().max(100)).max(50).optional(),
 });
 
 export async function PATCH(req: Request) {
   try {
-    const { store } = await requireAuth(['seller']);
+    const { user, store } = await requireAuth(['seller']);
+    if (user.is_restricted) return NextResponse.json({ error: 'Account is restricted' }, { status: 403 });
     if (!store) return NextResponse.json({ error: 'Store not found' }, { status: 404 });
 
     const body = await req.json();
     const parsed = settingsSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: 'Invalid settings' }, { status: 400 });
+      return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid settings' }, { status: 400 });
     }
 
     const { mode, supabase } = await getActiveBackend();

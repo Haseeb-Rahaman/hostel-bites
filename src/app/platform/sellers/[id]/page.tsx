@@ -43,9 +43,12 @@ export default function PlatformSellerDetailPage({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ commission_rate: Number(commission) }),
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       toast.success('Commission updated & logged');
       load();
+    } else {
+      toast.error(data.error || 'Failed to update commission');
     }
   };
 

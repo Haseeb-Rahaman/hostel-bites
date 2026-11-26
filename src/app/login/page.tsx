@@ -8,12 +8,14 @@ import { toast } from 'sonner';
 import { CustomerShell } from '@/components/customer/customer-shell';
 import { useAuth } from '@/components/providers/app-providers';
 import { Button, Input } from '@/components/ui/primitives';
+import { safeRedirectPath } from '@/lib/security';
 
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { refreshAuth } = useAuth();
-  const redirect = searchParams.get('redirect');
+  const redirectParam = searchParams.get('redirect');
+  const redirect = redirectParam ? safeRedirectPath(redirectParam, '') : null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

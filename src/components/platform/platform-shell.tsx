@@ -68,12 +68,15 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
       <aside className="hidden md:flex md:w-64 md:flex-col border-r-[3px] border-[#000000] bg-[#F5DECD] shrink-0">
         <div className="diner-awning-bar" />
         <div className="p-4 border-b-[3px] border-[#000000] bg-[#62CEB9] flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-none bg-[#000000] text-[#FFDE00] font-black border-2 border-[#000000] flex items-center justify-center">
-            PA
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/icon.png"
+            alt="HostelBites"
+            className="h-9 w-9 object-contain mix-blend-multiply shrink-0"
+          />
           <div>
-            <div className="font-black uppercase text-sm leading-none text-[#000000]">
-              HostelBites Admin
+            <div className="font-black uppercase text-xs leading-none text-[#000000]">
+              Admin
             </div>
             <div className="text-[11px] font-black text-[#000000] mt-0.5">
               Platform Governance

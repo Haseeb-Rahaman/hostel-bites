@@ -21,13 +21,23 @@ export function ProductCard({
 
   return (
     <div className="brutal-card-hover flex flex-col overflow-hidden">
-      <div className="relative h-36 w-full bg-[#222222] border-b-[3px] border-[#000000]">
-        {product.image_url && (
+      <div
+        className={`relative w-full border-b-[3px] border-[#000000] ${
+          product.image_url ? 'h-36 bg-[#222222]' : 'h-28 bg-[#F5DECD]'
+        }`}
+      >
+        {product.image_url ? (
           <img
             src={product.image_url}
             alt={product.name}
             className="h-full w-full object-cover"
           />
+        ) : (
+          <div className="h-full w-full flex items-center justify-center px-4 pt-6 pb-2 text-center">
+            <span className="font-black uppercase tracking-tight text-base text-[#000000] line-clamp-2">
+              {product.name}
+            </span>
+          </div>
         )}
         <div className="absolute top-2 left-2 flex gap-1.5">
           {product.is_bestseller && <Badge variant="lime">SPECIAL</Badge>}

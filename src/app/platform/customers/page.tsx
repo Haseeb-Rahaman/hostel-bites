@@ -37,9 +37,12 @@ export default function PlatformCustomersPage() {
         restriction_reason: reason || '',
       }),
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       toast.success(c.is_restricted ? 'Customer unrestricted' : 'Customer restricted');
       load();
+    } else {
+      toast.error(data.error || 'Failed to update customer status');
     }
   };
 

@@ -31,11 +31,9 @@ export default function SellerPurchasesPage() {
       setProducts(data.products || []);
       setPurchases(data.stockPurchases || []);
       setExpenses(data.expenses || []);
-      if (!productId && data.products?.length > 0) {
-        setProductId(data.products[0].id);
-      }
+      setProductId((prev) => prev || data.products?.[0]?.id || '');
     }
-  }, [productId]);
+  }, []);
 
   useEffect(() => {
     void Promise.resolve().then(() => load());
@@ -84,13 +82,14 @@ export default function SellerPurchasesPage() {
         amount: Number(expAmount),
       }),
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       toast.success('Operational expense recorded');
       setExpDesc('');
       setExpAmount('');
       load();
     } else {
-      toast.error('Failed to add expense');
+      toast.error(data.error || 'Failed to add expense');
     }
   };
 
@@ -173,7 +172,7 @@ export default function SellerPurchasesPage() {
             <span className="font-mono font-bold text-[#000000]">₹{unitCostPreview} / unit</span>
           </div>
 
-          <Button type="submit">
+          <Button type="submit" disabled={!productId || products.length === 0}>
             <Plus className="h-4 w-4" /> Record Purchase & Update Stock
           </Button>
         </form>

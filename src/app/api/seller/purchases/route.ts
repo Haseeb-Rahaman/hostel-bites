@@ -25,6 +25,7 @@ const expenseSchema = z.object({
 export async function POST(req: Request) {
   try {
     const { user, store } = await requireAuth(['seller']);
+    if (user.is_restricted) return NextResponse.json({ error: 'Account is restricted' }, { status: 403 });
     if (!store) return NextResponse.json({ error: 'Store not found' }, { status: 404 });
 
     const body = await req.json();

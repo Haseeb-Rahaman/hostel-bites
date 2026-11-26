@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, CreditCard, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { SellerShell } from '@/components/seller/seller-shell';
+import { PaymentProofViewer } from '@/components/customer/payment-proof-viewer';
 import { Badge, Button } from '@/components/ui/primitives';
 import { Order } from '@/types/domain';
 import { formatINR } from '@/lib/utils';
@@ -32,11 +33,12 @@ export default function SellerPaymentsPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action }),
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       toast.success('Payment status updated');
       load();
     } else {
-      toast.error('Failed to update payment');
+      toast.error(data.error || 'Failed to update payment');
     }
   };
 
@@ -82,8 +84,15 @@ export default function SellerPaymentsPage() {
                     {o.customer_name} · {formatINR(o.total)}
                   </div>
                   <div className="text-xs font-mono text-[#3B332B]">
-                    UTR / Reference: {o.upi_reference || 'Not provided yet'}
+                    UTR / Reference: {o.upi_reference || 'Not provided'}
                   </div>
+                  {o.payment_proof_url && (
+                    <PaymentProofViewer
+                      url={o.payment_proof_url}
+                      showThumbnail
+                      label="View Payment Screenshot"
+                    />
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <Button size="sm" onClick={() => handlePaymentAction(o.id, 'verify_upi')}>

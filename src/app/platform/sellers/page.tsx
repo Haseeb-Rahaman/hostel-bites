@@ -29,11 +29,12 @@ export default function PlatformSellersPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ approval_status: status }),
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       toast.success(`Store status updated to ${status}`);
       load();
     } else {
-      toast.error('Failed to update store');
+      toast.error(data.error || 'Failed to update store');
     }
   };
 

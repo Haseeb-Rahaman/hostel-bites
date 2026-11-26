@@ -8,17 +8,17 @@ import { slugify } from '@/lib/utils';
 import { Profile } from '@/types/domain';
 
 const registerSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-  full_name: z.string().min(2, 'Full name is required'),
-  phone: z.string().min(8, 'Phone number is required'),
+  email: z.string().email().max(254),
+  password: z.string().min(6, 'Password must be at least 6 characters').max(128, 'Password is too long'),
+  full_name: z.string().min(2, 'Full name is required').max(100),
+  phone: z.string().min(8, 'Phone number is required').max(25),
   account_type: z.enum(['customer', 'seller']).default('customer'),
-  store_name: z.string().optional(),
-  store_description: z.string().optional(),
+  store_name: z.string().max(100).optional(),
+  store_description: z.string().max(500).optional(),
   campus_id: z.string().nullable().optional(),
   hostel_id: z.string().nullable().optional(),
-  pickup_location: z.string().optional(),
-  upi_id: z.string().optional(),
+  pickup_location: z.string().max(160).optional(),
+  upi_id: z.string().max(100).optional(),
 });
 
 export async function POST(req: Request) {
@@ -53,33 +53,39 @@ export async function POST(req: Request) {
       if (error || !data.user) {
         return NextResponse.json({ error: error?.message || 'Registration failed' }, { status: 400 });
       }
-      await supabase.from('profiles').insert({
+      const { error: profileError } = await supabase.from('profiles').insert({
         id: data.user.id,
-        email: input.email,
-        full_name: input.full_name,
-        phone: input.phone,
+        email: input.email.trim().toLowerCase(),
+        full_name: input.full_name.trim(),
+        phone: input.phone.trim(),
         role: input.account_type,
         default_campus_id: input.campus_id || null,
         default_hostel_id: input.hostel_id || null,
       });
+      if (profileError) {
+        return NextResponse.json({ error: profileError.message }, { status: 400 });
+      }
       if (input.account_type === 'seller') {
         const slug = `${slugify(input.store_name!.trim()) || 'store'}-${Date.now().toString(36).slice(-4)}`;
-        const { data: createdStore } = await supabase
+        const { data: createdStore, error: storeError } = await supabase
           .from('seller_stores')
           .insert({
             owner_id: data.user.id,
             name: input.store_name!.trim(),
             slug,
-            description: input.store_description || 'Independent hostel food seller',
+            description: input.store_description?.trim() || 'Independent hostel food seller',
             campus_id: input.campus_id || null,
             hostel_id: input.hostel_id || null,
-            pickup_location: input.pickup_location || 'Hostel Room Pickup',
-            upi_id: input.upi_id || '',
+            pickup_location: input.pickup_location?.trim() || 'Hostel Room Pickup',
+            upi_id: input.upi_id?.trim() || '',
             approval_status: 'pending',
             is_open: false,
           })
           .select('id')
           .single();
+        if (storeError) {
+          return NextResponse.json({ error: storeError.message }, { status: 400 });
+        }
         if (createdStore) {
           await supabase.from('seller_memberships').insert({
             store_id: createdStore.id,
@@ -101,6 +107,9 @@ export async function POST(req: Request) {
     }
 
     const db = getDemoDb();
+    if (input.account_type === 'seller' && !db.settings.allow_seller_self_registration) {
+      return NextResponse.json({ error: 'Seller self-registration is currently disabled' }, { status: 403 });
+    }
     const normalizedEmail = input.email.trim().toLowerCase();
     if (db.profiles.some((p) => p.email.toLowerCase() === normalizedEmail)) {
       return NextResponse.json({ error: 'An account with this email already exists' }, { status: 409 });
@@ -152,7 +161,8 @@ export async function POST(req: Request) {
     }
 
     persistDemoDb();
-    await setDemoSessionCookie(userId);
+    const isHttps = req.headers.get('x-forwarded-proto') === 'https' || req.url.startsWith('https://');
+    await setDemoSessionCookie(userId, { secure: isHttps });
     return NextResponse.json({ user: newProfile, store }, { status: 201 });
   } catch (err) {
     return NextResponse.json(

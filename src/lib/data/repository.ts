@@ -312,6 +312,20 @@ export async function placeCustomerOrder(input: {
       p_items: input.items,
     });
     if (error) throw new Error(error.message);
+    if (input.payment_proof_url?.trim()) {
+      const proofPatch: Record<string, unknown> = { payment_proof_url: input.payment_proof_url.trim() };
+      if (input.payment_method === 'upi') {
+        proofPatch.payment_status = 'awaiting_verification';
+      }
+      await supabase.from('orders').update(proofPatch).eq('id', orderId);
+      await supabase
+        .from('payments')
+        .update({
+          proof_url: input.payment_proof_url.trim(),
+          ...(input.payment_method === 'upi' ? { status: 'awaiting_verification' } : {}),
+        })
+        .eq('order_id', orderId);
+    }
     const { data: order } = await supabase
       .from('orders')
       .select('*, items:order_items(id,order_id,product_id,product_name_snapshot,selling_price_snapshot,quantity,line_total), events:order_status_events(*)')
@@ -454,7 +468,7 @@ export async function upsertSellerProduct(
         description: input.description,
         sku: input.sku || '',
         unit: input.unit || 'piece',
-        image_url: input.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&q=80',
+        image_url: input.image_url?.trim() || '',
         buying_cost: input.buying_cost,
         average_buying_cost: input.buying_cost,
         selling_price: input.selling_price,
@@ -548,7 +562,7 @@ export function upsertSellerProductDemo(
     description: input.description,
     sku: input.sku || '',
     unit: input.unit || 'piece',
-    image_url: input.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&q=80',
+    image_url: input.image_url?.trim() || '',
     buying_cost: input.buying_cost,
     average_buying_cost: input.buying_cost,
     selling_price: input.selling_price,

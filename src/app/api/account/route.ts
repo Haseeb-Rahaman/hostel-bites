@@ -3,20 +3,21 @@ import { z } from 'zod';
 import { AuthError, requireAuth } from '@/lib/auth/session';
 import { getDemoDb, persistDemoDb } from '@/lib/data/demo-store';
 import { getActiveBackend } from '@/lib/data/repository';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
 const updateProfileSchema = z.object({
-  full_name: z.string().min(2),
-  phone: z.string().min(8),
+  full_name: z.string().min(2).max(100),
+  phone: z.string().min(8).max(25),
   default_campus_id: z.string().nullable().optional(),
   default_hostel_id: z.string().nullable().optional(),
-  default_block: z.string().optional().default(''),
-  default_room: z.string().optional().default(''),
+  default_block: z.string().max(40).optional().default(''),
+  default_room: z.string().max(40).optional().default(''),
 });
 
 const ticketSchema = z.object({
   order_id: z.string().nullable().optional(),
-  subject: z.string().min(3),
-  message: z.string().min(5),
+  subject: z.string().min(3).max(160),
+  message: z.string().min(5).max(2000),
 });
 
 export async function PATCH(req: Request) {
@@ -52,12 +53,22 @@ export async function PATCH(req: Request) {
     const profile = db.profiles.find((p) => p.id === user.id);
     if (!profile) return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
 
-    profile.full_name = parsed.data.full_name;
-    profile.phone = parsed.data.phone;
-    profile.default_campus_id = parsed.data.default_campus_id ?? profile.default_campus_id;
-    profile.default_hostel_id = parsed.data.default_hostel_id ?? profile.default_hostel_id;
-    profile.default_block = parsed.data.default_block;
-    profile.default_room = parsed.data.default_room;
+    const validCampusId =
+      parsed.data.default_campus_id && db.campuses.some((c) => c.id === parsed.data.default_campus_id)
+        ? parsed.data.default_campus_id
+        : profile.default_campus_id;
+    const validHostelId =
+      parsed.data.default_hostel_id &&
+      db.hostels.some((h) => h.id === parsed.data.default_hostel_id && (!validCampusId || h.campus_id === validCampusId))
+        ? parsed.data.default_hostel_id
+        : profile.default_hostel_id;
+
+    profile.full_name = parsed.data.full_name.trim();
+    profile.phone = parsed.data.phone.trim();
+    profile.default_campus_id = validCampusId;
+    profile.default_hostel_id = validHostelId;
+    profile.default_block = parsed.data.default_block.trim();
+    profile.default_room = parsed.data.default_room.trim();
     persistDemoDb();
 
     return NextResponse.json({ user: profile });
@@ -70,6 +81,13 @@ export async function PATCH(req: Request) {
 export async function POST(req: Request) {
   try {
     const { user } = await requireAuth(['customer', 'seller', 'platform_admin']);
+    const rl = checkRateLimit(`ticket:${user.id}:${getClientIp(req)}`, 10, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many support tickets submitted. Please wait a minute.' },
+        { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } }
+      );
+    }
     const body = await req.json();
     const parsed = ticketSchema.safeParse(body);
     if (!parsed.success) {

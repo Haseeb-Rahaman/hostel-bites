@@ -18,6 +18,7 @@ const rowSchema = z.object({
 export async function POST(req: Request) {
   try {
     const { user, store } = await requireAuth(['seller']);
+    if (user.is_restricted) return NextResponse.json({ error: 'Account is restricted' }, { status: 403 });
     if (!store) return NextResponse.json({ error: 'Store not found' }, { status: 404 });
 
     const rl = checkRateLimit(`import:${user.id}:${getClientIp(req)}`, 10, 60_000);
@@ -30,6 +31,9 @@ export async function POST(req: Request) {
 
     const body = await req.json();
     const rows: unknown[] = Array.isArray(body.rows) ? body.rows : [];
+    if (rows.length > 200) {
+      return NextResponse.json({ error: 'CSV import is limited to 200 rows per upload' }, { status: 400 });
+    }
     const duplicateMode: 'skip' | 'update' = body.duplicateMode === 'update' ? 'update' : 'skip';
 
     const { mode, supabase } = await getActiveBackend();

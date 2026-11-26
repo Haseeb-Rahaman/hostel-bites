@@ -32,6 +32,8 @@ export default function SellerSettingsPage() {
       body: JSON.stringify({
         name: store.name,
         description: store.description,
+        logo_url: (store.logo_url || '').trim(),
+        banner_url: (store.banner_url || '').trim(),
         pickup_location: store.pickup_location,
         is_open: store.is_open,
         is_paused: store.is_paused,
@@ -94,6 +96,22 @@ export default function SellerSettingsPage() {
               rows={2}
               value={store.description}
               onChange={(e) => setStore({ ...store, description: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-[#3B332B] mb-1">Store Banner URL (optional)</label>
+            <Input
+              value={store.banner_url || ''}
+              onChange={(e) => setStore({ ...store, banner_url: e.target.value })}
+              placeholder="Leave blank to show store name text"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-[#3B332B] mb-1">Store Logo URL (optional)</label>
+            <Input
+              value={store.logo_url || ''}
+              onChange={(e) => setStore({ ...store, logo_url: e.target.value })}
+              placeholder="Optional logo image URL"
             />
           </div>
           <div>

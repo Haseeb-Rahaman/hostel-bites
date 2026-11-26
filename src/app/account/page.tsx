@@ -14,7 +14,7 @@ import { formatINR } from '@/lib/utils';
 export default function AccountPage() {
   const router = useRouter();
   const { user, loading, refreshAuth, logout } = useAuth();
-  const { addToCart, clearCart } = useCart();
+  const { replaceCart } = useCart();
 
   const [campuses, setCampuses] = useState<Campus[]>([]);
   const [hostels, setHostels] = useState<Hostel[]>([]);
@@ -72,25 +72,26 @@ export default function AccountPage() {
         default_room: room,
       }),
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       await refreshAuth();
       toast.success('Profile & hostel location saved');
     } else {
-      toast.error('Failed to update profile');
+      toast.error(data.error || 'Failed to update profile');
     }
   };
 
   const handleReorder = (order: Order) => {
-    clearCart();
-    let added = 0;
+    const itemsToAdd: Array<{ product: PublicProduct; quantity: number }> = [];
     for (const item of order.items || []) {
       const prod = products.find((p) => p.id === item.product_id);
       if (prod && prod.available_stock > 0 && prod.is_available) {
-        addToCart(prod, Math.min(item.quantity, prod.available_stock));
-        added++;
+        itemsToAdd.push({ product: prod, quantity: Math.min(item.quantity, prod.available_stock) });
       }
     }
-    if (added > 0) {
+    if (itemsToAdd.length > 0) {
+      replaceCart(itemsToAdd);
+      toast.success(`Loaded ${itemsToAdd.length} item(s) into your tray`);
       router.push('/cart');
     } else {
       toast.error('Items from this order are currently unavailable');
@@ -104,12 +105,13 @@ export default function AccountPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ subject, message }),
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       setSubject('');
       setMessage('');
       toast.success('Support ticket submitted to Platform Admin');
     } else {
-      toast.error('Failed to submit ticket');
+      toast.error(data.error || 'Failed to submit ticket');
     }
   };
 

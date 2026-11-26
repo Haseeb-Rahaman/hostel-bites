@@ -30,6 +30,7 @@ interface CartContextValue {
   totalItems: number;
   subtotal: number;
   addToCart: (product: PublicProduct, quantity?: number) => void;
+  replaceCart: (items: CartItem[]) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   removeFromCart: (productId: string) => void;
   clearCart: () => void;
@@ -55,6 +56,7 @@ const CartContext = createContext<CartContextValue>({
   totalItems: 0,
   subtotal: 0,
   addToCart: () => {},
+  replaceCart: () => {},
   updateQuantity: () => {},
   removeFromCart: () => {},
   clearCart: () => {},
@@ -245,6 +247,23 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   const clearCart = useCallback(() => setCart(EMPTY_CART), []);
 
+  const replaceCart = useCallback((items: CartItem[]) => {
+    if (items.length === 0) {
+      setCart(EMPTY_CART);
+      return;
+    }
+    const first = items[0].product;
+    setCart({
+      sellerId: first.seller_id,
+      sellerName: first.seller_name || 'Hostel Seller',
+      sellerSlug: first.seller_slug || '',
+      items: items.map((i) => ({
+        product: i.product,
+        quantity: Math.min(i.product.available_stock, Math.max(1, i.quantity)),
+      })),
+    });
+  }, []);
+
   const totalItems = cart.items.reduce((acc, i) => acc + i.quantity, 0);
   const subtotal = cart.items.reduce((acc, i) => acc + i.product.selling_price * i.quantity, 0);
 
@@ -252,7 +271,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <AuthContext.Provider value={{ user, store, loading, refreshAuth, logout }}>
       <LocationContext.Provider value={{ campusId, hostelId, setCampusId, setHostelId }}>
         <CartContext.Provider
-          value={{ cart, totalItems, subtotal, addToCart, updateQuantity, removeFromCart, clearCart }}
+          value={{ cart, totalItems, subtotal, addToCart, replaceCart, updateQuantity, removeFromCart, clearCart }}
         >
           {children}
           <Toaster

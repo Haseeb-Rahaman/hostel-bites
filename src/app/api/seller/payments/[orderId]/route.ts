@@ -35,12 +35,21 @@ export async function PATCH(
     if (mode === 'supabase' && supabase) {
       const { data: existing } = await supabase
         .from('orders')
-        .select('id, seller_id')
+        .select('id, seller_id, payment_method, payment_status, status')
         .eq('id', orderId)
         .maybeSingle();
       if (!existing) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
       if (existing.seller_id !== store.id) {
         return NextResponse.json({ error: 'Forbidden: order belongs to another seller' }, { status: 403 });
+      }
+      if ((parsed.data.action === 'verify_upi' || parsed.data.action === 'reject_upi') && existing.payment_method !== 'upi') {
+        return NextResponse.json({ error: 'UPI action is only valid for UPI orders' }, { status: 400 });
+      }
+      if (parsed.data.action === 'mark_cash_collected' && existing.payment_method !== 'cash') {
+        return NextResponse.json({ error: 'Cash collection is only valid for cash orders' }, { status: 400 });
+      }
+      if (parsed.data.action === 'refund' && !['verified', 'cash_collected'].includes(existing.payment_status)) {
+        return NextResponse.json({ error: 'Only verified or collected payments can be refunded' }, { status: 400 });
       }
       const nowIso = new Date().toISOString();
       const { data: updated, error } = await supabase
@@ -67,6 +76,15 @@ export async function PATCH(
     if (!order) return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     if (order.seller_id !== store.id) {
       return NextResponse.json({ error: 'Forbidden: order belongs to another seller' }, { status: 403 });
+    }
+    if ((parsed.data.action === 'verify_upi' || parsed.data.action === 'reject_upi') && order.payment_method !== 'upi') {
+      return NextResponse.json({ error: 'UPI action is only valid for UPI orders' }, { status: 400 });
+    }
+    if (parsed.data.action === 'mark_cash_collected' && order.payment_method !== 'cash') {
+      return NextResponse.json({ error: 'Cash collection is only valid for cash orders' }, { status: 400 });
+    }
+    if (parsed.data.action === 'refund' && !['verified', 'cash_collected'].includes(order.payment_status)) {
+      return NextResponse.json({ error: 'Only verified or collected payments can be refunded' }, { status: 400 });
     }
 
     order.payment_status = nextPaymentStatus;

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Clock, PackageCheck, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomerShell } from '@/components/customer/customer-shell';
+import { PaymentProofViewer } from '@/components/customer/payment-proof-viewer';
 import { Badge, Button } from '@/components/ui/primitives';
 import { Order, OrderStatus } from '@/types/domain';
 import { formatINR } from '@/lib/utils';
@@ -251,6 +252,12 @@ export default function OrderTrackingPage({ params }: { params: Promise<{ id: st
                 <div className="flex justify-between text-xs">
                   <span className="text-[#3B332B]">UPI Ref</span>
                   <span className="font-mono">{order.upi_reference}</span>
+                </div>
+              )}
+              {order.payment_proof_url && (
+                <div className="pt-1 space-y-1">
+                  <div className="text-xs text-[#3B332B]">Payment Screenshot</div>
+                  <PaymentProofViewer url={order.payment_proof_url} showThumbnail label="View Full Screenshot" />
                 </div>
               )}
               <div className="pt-2 flex items-center gap-2 text-xs text-[#3B332B]">

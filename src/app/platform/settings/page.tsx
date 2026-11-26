@@ -40,7 +40,12 @@ export default function PlatformSettingsPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ settings }),
     });
-    if (res.ok) toast.success('Platform settings saved');
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) {
+      toast.success('Platform settings saved');
+    } else {
+      toast.error(data.error || 'Failed to save platform settings');
+    }
   };
 
   const addCampus = async (e: React.FormEvent) => {
@@ -51,11 +56,14 @@ export default function PlatformSettingsPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ add_campus: { name: newCampusName, code: newCampusCode } }),
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       setNewCampusName('');
       setNewCampusCode('');
       toast.success('Campus added');
       load();
+    } else {
+      toast.error(data.error || 'Failed to add campus');
     }
   };
 
@@ -67,10 +75,13 @@ export default function PlatformSettingsPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ add_category: { name: newCatName } }),
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       setNewCatName('');
       toast.success('Category added');
       load();
+    } else {
+      toast.error(data.error || 'Failed to add category');
     }
   };
 

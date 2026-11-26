@@ -8,6 +8,7 @@ import { SellerShell } from '@/components/seller/seller-shell';
 import { Badge, Button, Input, Select } from '@/components/ui/primitives';
 import { SellerProduct } from '@/types/domain';
 import { calculateProfitMetrics, formatINR } from '@/lib/utils';
+import { parseCsvLine } from '@/lib/security';
 
 interface ParsedCsvRow {
   name: string;
@@ -109,7 +110,7 @@ export default function SellerProductsPage() {
 
     const parsed: ParsedCsvRow[] = [];
     for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].split(',').map((c) => c.trim());
+      const cols = parseCsvLine(lines[i]);
       const [name, category, buyStr, sellStr, stockStr, threshStr, description] = cols;
       const buying_cost = Number(buyStr);
       const selling_price = Number(sellStr);
@@ -309,6 +310,7 @@ export default function SellerProductsPage() {
                       <td className="p-3.5 text-right font-mono">
                         <div className="inline-flex items-center gap-1.5">
                           <input
+                            key={`${p.id}-${p.stock_quantity}`}
                             type="number"
                             min={p.reserved_quantity}
                             defaultValue={p.stock_quantity}

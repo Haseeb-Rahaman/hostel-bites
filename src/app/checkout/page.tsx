@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, CheckCircle2, Clock, QrCode, Wallet } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, ImagePlus, QrCode, Trash2, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomerShell } from '@/components/customer/customer-shell';
 import { useAuth, useCart } from '@/components/providers/app-providers';
@@ -19,6 +19,7 @@ export default function CheckoutPage() {
   const [campuses, setCampuses] = useState<Campus[]>([]);
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [store, setStore] = useState<SellerStore | null>(null);
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
 
   const [fulfilment, setFulfilment] = useState<FulfilmentMethod>('delivery');
   const [campusId, setCampusId] = useState('campus-amrita-amaravati');
@@ -28,7 +29,67 @@ export default function CheckoutPage() {
   const [instructions, setInstructions] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
   const [upiReference, setUpiReference] = useState('');
+  const [paymentProofUrl, setPaymentProofUrl] = useState('');
+  const [uploadingProof, setUploadingProof] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  const compressImage = (img: HTMLImageElement, maxDim: number, quality: number): string => {
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', quality);
+  };
+
+  const handleScreenshotChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
+      toast.error('Please select a PNG, JPG, or WebP screenshot');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Screenshot must be under 10 MB');
+      e.target.value = '';
+      return;
+    }
+    setUploadingProof(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Failed to read image'));
+        reader.onload = () => {
+          const rawUrl = String(reader.result || '');
+          const img = new Image();
+          img.onload = () => {
+            let compressed = compressImage(img, 1200, 0.8);
+            if (compressed.length > 1_350_000) {
+              compressed = compressImage(img, 900, 0.55);
+            }
+            resolve(compressed || rawUrl);
+          };
+          img.onerror = () => reject(new Error('Unsupported image format'));
+          img.src = rawUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+      if (dataUrl.length > 1_450_000) {
+        toast.error('Screenshot is still too large after compression. Please crop or use a smaller image.');
+        return;
+      }
+      setPaymentProofUrl(dataUrl);
+      toast.success('Payment screenshot attached');
+    } catch {
+      toast.error('Could not process screenshot');
+    } finally {
+      setUploadingProof(false);
+      e.target.value = '';
+    }
+  };
 
   useEffect(() => {
     fetch('/api/catalog', { cache: 'no-store' })
@@ -42,25 +103,39 @@ export default function CheckoutPage() {
           const found = (data.stores as SellerStore[]).find((s) => s.id === cart.sellerId) || null;
           setStore(found);
           if (found?.campus_id) setCampusId(found.campus_id);
-          if (found?.hostel_id) setHostelId(found.hostel_id);
+          if (found?.delivery_hostel_ids && found.delivery_hostel_ids.length > 0) {
+            setHostelId((prev) =>
+              found.delivery_hostel_ids!.includes(prev) ? prev : found.delivery_hostel_ids![0]
+            );
+          } else if (found?.hostel_id) {
+            setHostelId(found.hostel_id);
+          }
           if (found && !found.delivery_enabled && found.pickup_enabled) {
             setFulfilment('pickup');
           }
+          if (found && !found.upi_id?.trim()) {
+            setPaymentMethod('cash');
+          }
         }
+        setCatalogLoaded(true);
       })
-      .catch(() => {});
+      .catch(() => setCatalogLoaded(true));
   }, [cart.sellerId]);
 
   useEffect(() => {
     if (user) {
       void Promise.resolve().then(() => {
         if (user.default_campus_id) setCampusId(user.default_campus_id);
-        if (user.default_hostel_id) setHostelId(user.default_hostel_id);
+        if (user.default_hostel_id) {
+          if (!store?.delivery_hostel_ids?.length || store.delivery_hostel_ids.includes(user.default_hostel_id)) {
+            setHostelId(user.default_hostel_id);
+          }
+        }
         if (user.default_block) setBlock(user.default_block);
         if (user.default_room) setRoomNumber(user.default_room);
       });
     }
-  }, [user]);
+  }, [user, store]);
 
   const deliveryFee = fulfilment === 'delivery' && store ? store.delivery_fee : 0;
   const total = subtotal + deliveryFee;
@@ -92,6 +167,7 @@ export default function CheckoutPage() {
           fulfilment_method: fulfilment,
           payment_method: paymentMethod,
           upi_reference: upiReference,
+          payment_proof_url: paymentProofUrl,
           items: cart.items.map((i) => ({
             product_id: i.product.id,
             quantity: i.quantity,
@@ -129,7 +205,16 @@ export default function CheckoutPage() {
     );
   }
 
+  const storeMissing = catalogLoaded && Boolean(cart.sellerId) && !store;
   const storeClosed = store ? !store.is_open || store.is_paused : false;
+  const belowMinOrder = Boolean(store && subtotal < store.min_order_amount);
+  const upiConfigured = Boolean(store?.upi_id?.trim());
+  const outsideZone = Boolean(
+    fulfilment === 'delivery' &&
+      store?.delivery_hostel_ids &&
+      store.delivery_hostel_ids.length > 0 &&
+      !store.delivery_hostel_ids.includes(hostelId)
+  );
 
   return (
     <CustomerShell campuses={campuses} hostels={hostels}>
@@ -147,9 +232,22 @@ export default function CheckoutPage() {
           </div>
         )}
 
+        {storeMissing && (
+          <div className="rounded-none border-2 border-[#000000] bg-[#E6753E]/25 p-4 text-sm font-semibold text-[#B91C1C]">
+            This seller store is no longer available or is awaiting approval.
+          </div>
+        )}
+
         {storeClosed && (
           <div className="rounded-none border-2 border-[#000000] bg-[#E6753E]/25 p-4 text-sm font-semibold text-[#B91C1C]">
             {store?.name} is currently closed or paused. Orders cannot be placed right now.
+          </div>
+        )}
+
+        {belowMinOrder && store && (
+          <div className="rounded-none border-2 border-[#000000] bg-[#F1B84A] p-4 text-sm font-semibold text-[#92400E]">
+            Minimum order for {store.name} is {formatINR(store.min_order_amount)}. Add{' '}
+            {formatINR(store.min_order_amount - subtotal)} more in your tray to continue.
           </div>
         )}
 
@@ -216,6 +314,15 @@ export default function CheckoutPage() {
                           </option>
                         ))}
                     </Select>
+                    {outsideZone && (
+                      <p className="text-[11px] font-bold text-[#B91C1C] mt-1">
+                        This seller delivers only to:{' '}
+                        {hostels
+                          .filter((h) => store?.delivery_hostel_ids?.includes(h.id))
+                          .map((h) => h.name)
+                          .join(', ')}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs text-[#3B332B] mb-1">Block / Wing</label>
@@ -249,8 +356,9 @@ export default function CheckoutPage() {
               <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
+                  disabled={catalogLoaded && !upiConfigured}
                   onClick={() => setPaymentMethod('upi')}
-                  className={`p-3 rounded-none border-2 text-left cursor-pointer flex items-center gap-2 ${
+                  className={`p-3 rounded-none border-2 text-left cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed flex items-center gap-2 ${
                     paymentMethod === 'upi'
                       ? 'border-[#000000] bg-[#F1B84A]'
                       : 'border-[#000000] bg-[#F5DECD]'
@@ -259,7 +367,9 @@ export default function CheckoutPage() {
                   <QrCode className="h-5 w-5 text-[#000000]" />
                   <div>
                     <div className="font-bold text-sm">UPI Transfer</div>
-                    <div className="text-xs text-[#3B332B]">Pay to seller UPI ID</div>
+                    <div className="text-xs text-[#3B332B]">
+                      {!catalogLoaded || upiConfigured ? 'Pay to seller UPI ID' : 'UPI not configured'}
+                    </div>
                   </div>
                 </button>
                 <button
@@ -279,12 +389,12 @@ export default function CheckoutPage() {
                 </button>
               </div>
 
-              {paymentMethod === 'upi' && (
+              {paymentMethod === 'upi' && upiConfigured && (
                 <div className="rounded-none border border-[#000000] bg-[#F5DECD] p-4 space-y-3">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-[#3B332B]">Seller UPI ID</span>
                     <span className="font-mono font-bold text-[#000000]">
-                      {store?.upi_id || 'seller@upi'}
+                      {store?.upi_id}
                     </span>
                   </div>
                   <div>
@@ -297,10 +407,50 @@ export default function CheckoutPage() {
                       placeholder="e.g. 429188273612"
                     />
                   </div>
+                  <div className="space-y-2">
+                    <label className="block text-xs text-[#3B332B]">
+                      Payment Screenshot (Optional)
+                    </label>
+                    {!paymentProofUrl ? (
+                      <label className="flex items-center justify-center gap-2 border-[2px] border-dashed border-[#000000] bg-[#FDF6EC] px-4 py-3 text-xs font-bold uppercase text-[#000000] cursor-pointer hover:bg-[#F1B84A] transition-colors">
+                        <ImagePlus className="h-4 w-4" />
+                        <span>{uploadingProof ? 'Processing...' : 'Upload Payment Screenshot'}</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleScreenshotChange}
+                          disabled={uploadingProof}
+                          className="sr-only"
+                        />
+                      </label>
+                    ) : (
+                      <div className="border-2 border-[#000000] bg-[#FDF6EC] p-2.5 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={paymentProofUrl}
+                            alt="Uploaded UPI payment screenshot"
+                            className="h-14 w-14 object-cover border border-[#000000] shrink-0"
+                          />
+                          <div className="text-xs min-w-0">
+                            <div className="font-bold text-[#000000]">Screenshot Attached</div>
+                            <div className="text-[#3B332B] truncate">Ready to submit with order</div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPaymentProofUrl('')}
+                          className="inline-flex items-center gap-1 border-2 border-[#000000] bg-[#E6753E] px-2.5 py-1 text-xs font-bold uppercase text-[#000000] cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Remove
+                        </button>
+                      </div>
+                    )}
+                  </div>
                   <div className="flex items-start gap-2 text-xs text-[#92400E]">
                     <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                     <span>
-                      Submitting a UPI reference marks your payment as{' '}
+                      Submitting a UPI reference or payment screenshot marks your payment as{' '}
                       <strong>Awaiting Verification</strong>. The seller will verify receipt before
                       marking it paid.
                     </span>
@@ -352,7 +502,7 @@ export default function CheckoutPage() {
                 type="submit"
                 size="lg"
                 className="w-full"
-                disabled={submitting || storeClosed || !user}
+                disabled={submitting || storeClosed || storeMissing || belowMinOrder || outsideZone || !user}
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {submitting ? 'Placing Order...' : `Place Order · ${formatINR(total)}`}

@@ -1,6 +1,18 @@
+import { getCurrentSession } from '@/lib/auth/session';
 import { getDemoEmitter } from '@/lib/data/demo-store';
 
-export async function GET() {
+interface RealtimeEventPayload {
+  channel?: string;
+  payload?: {
+    sellerId?: string;
+    customerId?: string;
+    [key: string]: unknown;
+  };
+  timestamp?: string;
+}
+
+export async function GET(req: Request) {
+  const session = await getCurrentSession();
   const emitter = getDemoEmitter();
   const encoder = new TextEncoder();
 
@@ -18,7 +30,14 @@ export async function GET() {
 
       send({ channel: 'system', payload: { connected: true } });
 
-      const onEvent = (evt: unknown) => {
+      const onEvent = (evt: RealtimeEventPayload) => {
+        if (evt.channel === 'orders') {
+          if (!session.user) return;
+          const isAdmin = session.user.role === 'platform_admin';
+          const isBuyer = evt.payload?.customerId === session.user.id;
+          const isSellerOwner = Boolean(session.store?.id && evt.payload?.sellerId === session.store.id);
+          if (!isAdmin && !isBuyer && !isSellerOwner) return;
+        }
         send(evt);
       };
 
@@ -36,6 +55,10 @@ export async function GET() {
         clearInterval(heartbeat);
         emitter.off('realtime', onEvent);
       };
+
+      req.signal.addEventListener('abort', () => {
+        cleanup?.();
+      });
     },
     cancel() {
       if (cleanup) cleanup();

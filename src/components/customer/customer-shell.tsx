@@ -53,13 +53,13 @@ export function CustomerShell({
       <header className="sticky top-0 z-40 border-b-[3px] border-[#000000] bg-[#FDF6EC] text-[#000000]">
         <div className="mx-auto max-w-7xl px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-4">
-            <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-              <div className="h-10 w-10 rounded-none bg-[#F1B84A] text-[#000000] font-black text-lg flex items-center justify-center border-[3px] border-[#000000] shadow-[3px_3px_0px_#000000] group-hover:-translate-x-0.5 group-hover:-translate-y-0.5 transition-transform">
-                HB
-              </div>
-              <span className="hidden sm:inline font-black uppercase tracking-tighter text-xl text-[#000000]">
-                HostelBites
-              </span>
+            <Link href="/" className="flex items-center shrink-0 group">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo.png"
+                alt="HostelBites"
+                className="h-10 sm:h-12 w-auto object-contain mix-blend-multiply group-hover:scale-[1.03] transition-transform"
+              />
             </Link>
 
             {/* Campus / Hostel Selector */}

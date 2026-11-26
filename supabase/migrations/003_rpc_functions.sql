@@ -32,6 +32,10 @@ DECLARE
   v_payment_status payment_status;
   v_qty INT;
 BEGIN
+  IF auth.uid() IS NOT NULL AND auth.uid() <> p_customer_id THEN
+    RAISE EXCEPTION 'Forbidden: customer mismatch';
+  END IF;
+
   -- Lock and validate store
   SELECT * INTO v_store FROM seller_stores WHERE id = p_seller_id FOR SHARE;
   IF NOT FOUND THEN
@@ -184,6 +188,20 @@ BEGIN
   SELECT * INTO v_order FROM orders WHERE id = p_order_id FOR UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Order not found';
+  END IF;
+
+  IF p_next_status = 'out_for_delivery' AND v_order.fulfilment_method = 'pickup' THEN
+    RAISE EXCEPTION 'Pickup orders cannot be marked out for delivery';
+  END IF;
+
+  IF NOT (
+    (v_order.status = 'pending_acceptance' AND p_next_status IN ('accepted', 'rejected', 'cancelled')) OR
+    (v_order.status = 'accepted' AND p_next_status IN ('preparing', 'cancelled')) OR
+    (v_order.status = 'preparing' AND p_next_status IN ('ready', 'cancelled')) OR
+    (v_order.status = 'ready' AND p_next_status IN ('out_for_delivery', 'completed')) OR
+    (v_order.status = 'out_for_delivery' AND p_next_status = 'completed')
+  ) THEN
+    RAISE EXCEPTION 'Invalid status transition from % to %', v_order.status, p_next_status;
   END IF;
 
   -- On cancel or reject: release reserved stock

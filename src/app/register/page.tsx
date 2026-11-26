@@ -43,15 +43,19 @@ function RegisterContent() {
         const loadedHostels = (d.hostels || []) as Hostel[];
         setCampuses(loadedCampuses);
         setHostels(loadedHostels);
-        if (loadedCampuses.length > 0 && !loadedCampuses.some((c) => c.id === campusId)) {
-          setCampusId(loadedCampuses[0].id);
-        }
-        if (loadedHostels.length > 0 && !loadedHostels.some((h) => h.id === hostelId)) {
-          setHostelId(loadedHostels[0].id);
-        }
+        setCampusId((prev) =>
+          loadedCampuses.length > 0 && !loadedCampuses.some((c) => c.id === prev)
+            ? loadedCampuses[0].id
+            : prev
+        );
+        setHostelId((prev) =>
+          loadedHostels.length > 0 && !loadedHostels.some((h) => h.id === prev)
+            ? loadedHostels[0].id
+            : prev
+        );
       })
       .catch(() => {});
-  }, [campusId, hostelId]);
+  }, []);
 
   const campusHostels = hostels.filter((h) => !campusId || h.campus_id === campusId);
   const selectedHostelObj = campusHostels.find((h) => h.id === hostelId);

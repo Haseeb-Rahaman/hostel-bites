@@ -1,14 +1,13 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { isSupabaseConfigured } from '@/lib/env';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getActiveBackend } from '@/lib/data/repository';
 import { getDemoDb, verifyPassword } from '@/lib/data/demo-store';
 import { setDemoSessionCookie } from '@/lib/auth/session';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
 const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
+  email: z.string().email().max(254),
+  password: z.string().min(1).max(128),
 });
 
 export async function POST(req: Request) {
@@ -29,35 +28,32 @@ export async function POST(req: Request) {
     }
 
     const { email, password } = parsed.data;
+    const { mode, supabase } = await getActiveBackend();
 
-    if (isSupabaseConfigured()) {
-      try {
-        const supabase = await createSupabaseServerClient();
-        if (supabase) {
-          const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-          if (!error && data.user) {
-            const { data: profile } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', data.user.id)
-              .maybeSingle();
-            if (profile) {
-              return NextResponse.json({ user: profile });
-            }
-          }
-        }
-      } catch {
-        // Fall through to Demo Mode if Supabase auth is unreachable
+    if (mode === 'supabase' && supabase) {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error || !data.user) {
+        return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
       }
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .maybeSingle();
+      if (!profile) {
+        return NextResponse.json({ error: 'Account profile not found' }, { status: 404 });
+      }
+      return NextResponse.json({ user: profile });
     }
 
     const db = getDemoDb();
-    const user = db.profiles.find((p) => p.email.toLowerCase() === email.toLowerCase());
+    const user = db.profiles.find((p) => p.email.toLowerCase() === email.trim().toLowerCase());
     if (!user || !verifyPassword(password, db.passwords[user.email.toLowerCase()] ?? db.passwords[user.email])) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
-    await setDemoSessionCookie(user.id);
+    const isHttps = req.headers.get('x-forwarded-proto') === 'https' || req.url.startsWith('https://');
+    await setDemoSessionCookie(user.id, { secure: isHttps });
     const store = user.role === 'seller' ? db.stores.find((s) => s.owner_id === user.id) || null : null;
     return NextResponse.json({ user, store, mode: 'demo' });
   } catch (err) {

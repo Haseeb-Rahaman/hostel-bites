@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { cookies } from 'next/headers';
 import { isSupabaseConfigured } from '@/lib/env';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -6,9 +8,45 @@ import { getDemoDb } from '@/lib/data/demo-store';
 import { Profile, SellerStore, UserRole } from '@/types/domain';
 
 const DEMO_COOKIE_NAME = 'hb_demo_session';
+const SECRET_FILE_PATH = path.join(process.cwd(), '.data', 'hb-session-secret');
+
+const globalForSecret = globalThis as unknown as {
+  __hbSessionSecret?: string;
+};
 
 function getSessionSecret(): string {
-  return process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.AUTH_SECRET || 'hostelbites-demo-local-secret-key';
+  const envSecret = process.env.AUTH_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (envSecret) return envSecret;
+
+  if (process.env.VITEST || process.env.NODE_ENV === 'test') {
+    return 'vitest-ephemeral-session-secret';
+  }
+
+  if (globalForSecret.__hbSessionSecret) {
+    return globalForSecret.__hbSessionSecret;
+  }
+
+  try {
+    if (fs.existsSync(SECRET_FILE_PATH)) {
+      const existing = fs.readFileSync(SECRET_FILE_PATH, 'utf8').trim();
+      if (existing.length >= 32) {
+        globalForSecret.__hbSessionSecret = existing;
+        return existing;
+      }
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    const dir = path.dirname(SECRET_FILE_PATH);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(SECRET_FILE_PATH, generated, { encoding: 'utf8', mode: 0o600 });
+    globalForSecret.__hbSessionSecret = generated;
+    return generated;
+  } catch {
+    const fallback = crypto.randomBytes(32).toString('hex');
+    globalForSecret.__hbSessionSecret = fallback;
+    return fallback;
+  }
 }
 
 export function signDemoToken(userId: string): string {
@@ -21,9 +59,13 @@ export function verifyDemoToken(token: string | undefined): string | null {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [userId, sig] = parts;
+  if (!userId || !sig) return null;
   const expected = crypto.createHmac('sha256', getSessionSecret()).update(userId).digest('hex');
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expected);
+  if (sigBuf.length !== expectedBuf.length) return null;
   try {
-    if (crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+    if (crypto.timingSafeEqual(sigBuf, expectedBuf)) {
       return userId;
     }
   } catch {
@@ -37,35 +79,41 @@ export async function getCurrentSession(): Promise<{
   store: SellerStore | null;
   mode: 'supabase' | 'demo';
 }> {
-  if (isSupabaseConfigured()) {
-    const supabase = await createSupabaseServerClient();
-    if (supabase) {
-      const { data: authData } = await supabase.auth.getUser();
-      if (authData.user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', authData.user.id)
-          .maybeSingle();
+  const cookieStore = await cookies();
+  const hasSupabaseCookie = cookieStore.getAll().some((c) => c.name.startsWith('sb-'));
 
-        if (profile) {
-          let store: SellerStore | null = null;
-          if (profile.role === 'seller') {
-            const { data: storeRow } = await supabase
-              .from('seller_stores')
-              .select('*')
-              .eq('owner_id', profile.id)
-              .maybeSingle();
-            store = storeRow as SellerStore | null;
+  if (isSupabaseConfigured() && hasSupabaseCookie) {
+    try {
+      const supabase = await createSupabaseServerClient();
+      if (supabase) {
+        const { data: authData } = await supabase.auth.getUser();
+        if (authData.user) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', authData.user.id)
+            .maybeSingle();
+
+          if (profile) {
+            let store: SellerStore | null = null;
+            if (profile.role === 'seller') {
+              const { data: storeRow } = await supabase
+                .from('seller_stores')
+                .select('*')
+                .eq('owner_id', profile.id)
+                .maybeSingle();
+              store = storeRow as SellerStore | null;
+            }
+            return { user: profile as Profile, store, mode: 'supabase' };
           }
-          return { user: profile as Profile, store, mode: 'supabase' };
         }
       }
+    } catch {
+      // Fall back to local signed session cookie
     }
   }
 
-  // Demo Mode: verify HMAC-signed HTTP-only cookie
-  const cookieStore = await cookies();
+  // Local Mode: verify HMAC-signed HTTP-only cookie
   const token = cookieStore.get(DEMO_COOKIE_NAME)?.value;
   const userId = verifyDemoToken(token);
   if (!userId) return { user: null, store: null, mode: 'demo' };
@@ -78,11 +126,12 @@ export async function getCurrentSession(): Promise<{
   return { user, store, mode: 'demo' };
 }
 
-export async function setDemoSessionCookie(userId: string) {
+export async function setDemoSessionCookie(userId: string, options?: { secure?: boolean }) {
   const cookieStore = await cookies();
   cookieStore.set(DEMO_COOKIE_NAME, signDemoToken(userId), {
     httpOnly: true,
     sameSite: 'lax',
+    secure: options?.secure ?? false,
     path: '/',
     maxAge: 60 * 60 * 24 * 7,
   });

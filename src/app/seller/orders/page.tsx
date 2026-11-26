@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Check, ChefHat, PackageCheck, Truck, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { SellerShell } from '@/components/seller/seller-shell';
+import { PaymentProofViewer } from '@/components/customer/payment-proof-viewer';
 import { Badge, Button } from '@/components/ui/primitives';
 import { Order, OrderStatus } from '@/types/domain';
 import { formatINR } from '@/lib/utils';
@@ -136,6 +137,16 @@ export default function SellerOrdersPage() {
                   )}
                   {o.delivery_instructions && (
                     <div className="text-[#000000]">Note: &quot;{o.delivery_instructions}&quot;</div>
+                  )}
+                  {o.payment_method === 'upi' && (o.upi_reference || o.payment_proof_url) && (
+                    <div className="pt-1 flex flex-wrap items-center gap-2">
+                      {o.upi_reference && (
+                        <span className="font-mono text-[#000000]">UTR: {o.upi_reference}</span>
+                      )}
+                      {o.payment_proof_url && (
+                        <PaymentProofViewer url={o.payment_proof_url} label="View Payment Screenshot" />
+                      )}
+                    </div>
                   )}
                 </div>
 

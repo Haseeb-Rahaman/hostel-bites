@@ -113,7 +113,7 @@ export function SellerShell({
           <Store className="h-10 w-10 mx-auto text-[#000000]" />
           <h1 className="text-2xl font-black uppercase">Seller Access Required</h1>
           <p className="text-sm font-medium text-[#3F3F46]">
-            Sign in with a Seller account (e.g., Maggi Corner or Midnight Munchies) to access this portal.
+            Sign in with a Seller account to access this portal.
           </p>
           <div className="flex justify-center gap-3">
             <Link href="/login?redirect=/seller">
@@ -135,14 +135,17 @@ export function SellerShell({
         <div className="diner-awning-bar" />
         <div className="p-4 border-b-[3px] border-[#000000] bg-[#F1B84A] flex items-center justify-between">
           <Link href="/seller" className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-none bg-[#000000] text-[#FFDE00] font-black border-2 border-[#000000] flex items-center justify-center">
-              HB
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/icon.png"
+              alt="HostelBites"
+              className="h-9 w-9 object-contain mix-blend-multiply shrink-0"
+            />
             <div>
-              <div className="font-black uppercase text-sm leading-none text-[#000000]">
+              <div className="font-black uppercase text-xs leading-none text-[#000000]">
                 Seller Studio
               </div>
-              <div className="text-[11px] font-black text-[#000000] truncate max-w-[140px] mt-0.5">
+              <div className="text-[11px] font-black text-[#000000] truncate max-w-[120px] mt-0.5">
                 {store?.name || 'My Store'}
               </div>
             </div>

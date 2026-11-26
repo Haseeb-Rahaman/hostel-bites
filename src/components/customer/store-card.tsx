@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Clock, MapPin, Star, Truck, Store as StoreIcon } from 'lucide-react';
+import { Clock, MapPin, Star, Truck } from 'lucide-react';
 import { SellerStore } from '@/types/domain';
 import { Badge } from '@/components/ui/primitives';
 import { formatINR } from '@/lib/utils';
@@ -15,7 +15,11 @@ export function StoreCard({ store }: { store: SellerStore }) {
       href={`/store/${store.slug}`}
       className="brutal-card-hover flex flex-col overflow-hidden group"
     >
-      <div className="relative h-44 w-full bg-[#222222] overflow-hidden border-b-[3px] border-[#000000]">
+      <div
+        className={`relative w-full overflow-hidden border-b-[3px] border-[#000000] ${
+          store.banner_url ? 'h-44 bg-[#222222]' : 'h-32 bg-[#F5DECD]'
+        }`}
+      >
         {store.banner_url ? (
           <img
             src={store.banner_url}
@@ -23,8 +27,10 @@ export function StoreCard({ store }: { store: SellerStore }) {
             className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
-          <div className="h-full w-full flex items-center justify-center text-[#F5DECD]">
-            <StoreIcon className="h-10 w-10" />
+          <div className="h-full w-full flex items-center justify-center px-4 pt-5 text-center">
+            <span className="font-black uppercase tracking-tight text-2xl text-[#000000] line-clamp-2">
+              {store.name}
+            </span>
           </div>
         )}
         <div className="absolute top-3 left-3">

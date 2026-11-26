@@ -9,12 +9,16 @@ import { Category } from '@/types/domain';
 
 export default function NewProductPage() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/seller/workspace')
-      .then((r) => r.json())
-      .then((d) => setCategories(d.categories || []))
-      .catch(() => {});
+    fetch('/api/seller/workspace', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setCategories(d.categories || []);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, []);
 
   return (
@@ -27,7 +31,11 @@ export default function NewProductPage() {
           <ArrowLeft className="h-3.5 w-3.5" /> Back to Products
         </Link>
         <h1 className="text-3xl font-black tracking-tight">Add New Product</h1>
-        {categories.length > 0 && <ProductForm categories={categories} />}
+        {loading ? (
+          <div className="brutal-card p-8 text-center text-[#3B332B]">Loading product editor...</div>
+        ) : (
+          <ProductForm categories={categories} />
+        )}
       </div>
     </SellerShell>
   );

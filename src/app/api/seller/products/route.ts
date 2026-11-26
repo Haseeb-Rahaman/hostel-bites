@@ -3,25 +3,31 @@ import { z } from 'zod';
 import { AuthError, requireAuth } from '@/lib/auth/session';
 import { emitRealtimeEvent, getDemoDb, persistDemoDb } from '@/lib/data/demo-store';
 import { getActiveBackend, upsertSellerProduct } from '@/lib/data/repository';
+import { isSafeImageUrl } from '@/lib/security';
 
 const productSchema = z.object({
-  id: z.string().optional(),
-  name: z.string().min(2, 'Product name is required'),
-  description: z.string().optional().default(''),
-  category_id: z.string().nullable().optional().default(null),
-  sku: z.string().optional().default(''),
-  unit: z.string().optional().default('piece'),
-  image_url: z.string().optional(),
-  buying_cost: z.number().nonnegative(),
-  selling_price: z.number().nonnegative(),
-  stock_quantity: z.number().int().nonnegative(),
-  low_stock_threshold: z.number().int().nonnegative().default(5),
+  id: z.string().max(100).optional(),
+  name: z.string().min(2, 'Product name is required').max(120),
+  description: z.string().max(500).optional().default(''),
+  category_id: z.string().max(100).nullable().optional().default(null),
+  sku: z.string().max(60).optional().default(''),
+  unit: z.string().max(40).optional().default('piece'),
+  image_url: z
+    .string()
+    .max(500_000, 'Image URL is too large')
+    .refine((v) => isSafeImageUrl(v, { allowHttpLocal: true }), 'Invalid image URL')
+    .optional(),
+  buying_cost: z.number().nonnegative().max(100_000),
+  selling_price: z.number().nonnegative().max(100_000),
+  stock_quantity: z.number().int().nonnegative().max(100_000),
+  low_stock_threshold: z.number().int().nonnegative().max(10_000).default(5),
   is_available: z.boolean().default(true),
 });
 
 export async function POST(req: Request) {
   try {
     const { user, store } = await requireAuth(['seller']);
+    if (user.is_restricted) return NextResponse.json({ error: 'Account is restricted' }, { status: 403 });
     if (!store) return NextResponse.json({ error: 'Store not found' }, { status: 404 });
 
     const body = await req.json();
@@ -41,6 +47,7 @@ export async function POST(req: Request) {
 export async function PATCH(req: Request) {
   try {
     const { user, store } = await requireAuth(['seller']);
+    if (user.is_restricted) return NextResponse.json({ error: 'Account is restricted' }, { status: 403 });
     if (!store) return NextResponse.json({ error: 'Store not found' }, { status: 404 });
 
     const body = await req.json();
@@ -119,7 +126,8 @@ export async function PATCH(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    const { store } = await requireAuth(['seller']);
+    const { user, store } = await requireAuth(['seller']);
+    if (user.is_restricted) return NextResponse.json({ error: 'Account is restricted' }, { status: 403 });
     if (!store) return NextResponse.json({ error: 'Store not found' }, { status: 404 });
 
     const { searchParams } = new URL(req.url);

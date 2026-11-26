@@ -248,13 +248,10 @@ export function placeOrderDemo(input: {
   }
   if (input.fulfilment_method === 'delivery') {
     if (!store.delivery_enabled) throw new Error('Delivery is not enabled for this store');
-    if (
-      input.hostel_id &&
-      store.delivery_hostel_ids &&
-      store.delivery_hostel_ids.length > 0 &&
-      !store.delivery_hostel_ids.includes(input.hostel_id)
-    ) {
-      throw new Error('Delivery address is outside this seller’s service area');
+    if (store.delivery_hostel_ids && store.delivery_hostel_ids.length > 0) {
+      if (!input.hostel_id || !store.delivery_hostel_ids.includes(input.hostel_id)) {
+        throw new Error('Delivery address is outside this seller’s service area');
+      }
     }
   }
 
@@ -262,14 +259,26 @@ export function placeOrderDemo(input: {
     throw new Error('Cart is empty');
   }
 
-  // Validate all items first before mutating (atomic rollback semantics)
-  const resolvedItems: Array<{ product: SellerProduct; quantity: number }> = [];
-  let subtotal = 0;
-
+  // Merge duplicate product_ids so stock checks reflect total requested quantity
+  const mergedItems = new Map<string, { product_id: string; quantity: number; expected_price?: number }>();
   for (const item of input.items) {
     if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
       throw new Error('Invalid item quantity');
     }
+    const existing = mergedItems.get(item.product_id);
+    if (existing) {
+      existing.quantity += item.quantity;
+      if (item.expected_price !== undefined) existing.expected_price = item.expected_price;
+    } else {
+      mergedItems.set(item.product_id, { ...item });
+    }
+  }
+
+  // Validate all items first before mutating (atomic rollback semantics)
+  const resolvedItems: Array<{ product: SellerProduct; quantity: number }> = [];
+  let subtotal = 0;
+
+  for (const item of mergedItems.values()) {
     const product = db.products.find((p) => p.id === item.product_id);
     if (!product) throw new Error('Product not found');
     if (product.seller_id !== store.id) {
@@ -337,9 +346,10 @@ export function placeOrderDemo(input: {
   }
 
   const upiRef = (input.upi_reference || '').trim();
+  const paymentProof = (input.payment_proof_url || '').trim();
   const paymentStatus =
     input.payment_method === 'upi'
-      ? upiRef
+      ? upiRef || paymentProof
         ? 'awaiting_verification'
         : 'pending'
       : 'cash_pending';
@@ -371,7 +381,7 @@ export function placeOrderDemo(input: {
     payment_method: input.payment_method,
     payment_status: paymentStatus,
     upi_reference: upiRef,
-    payment_proof_url: input.payment_proof_url || '',
+    payment_proof_url: paymentProof,
     estimated_prep_minutes: store.prep_time_minutes,
     expires_at: new Date(Date.now() + db.settings.reservation_expiry_minutes * 60000).toISOString(),
     is_demo: false,
@@ -425,6 +435,9 @@ export function transitionOrderStatusDemo(input: {
   const allowed = VALID_TRANSITIONS[order.status] || [];
   if (!allowed.includes(input.next_status)) {
     throw new Error(`Invalid status transition from "${order.status}" to "${input.next_status}"`);
+  }
+  if (input.next_status === 'out_for_delivery' && order.fulfilment_method === 'pickup') {
+    throw new Error('Pickup orders cannot be marked out for delivery');
   }
 
   const nowIso = new Date().toISOString();
@@ -750,8 +763,8 @@ export function createSellerStoreDemo(input: {
     name: input.name,
     slug,
     description: input.description,
-    logo_url: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&q=80',
-    banner_url: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&q=80',
+    logo_url: '',
+    banner_url: '',
     campus_id: input.campus_id,
     hostel_id: input.hostel_id,
     pickup_location: input.pickup_location,

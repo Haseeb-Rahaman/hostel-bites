@@ -49,6 +49,9 @@ export async function PATCH(
     const db = getDemoDb();
     const customer = db.profiles.find((p) => p.id === id);
     if (!customer) return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
+    if (customer.role === 'platform_admin') {
+      return NextResponse.json({ error: 'Cannot restrict a platform admin account' }, { status: 400 });
+    }
 
     customer.is_restricted = parsed.data.is_restricted;
     customer.restriction_reason = reason;

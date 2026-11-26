@@ -13,7 +13,7 @@ import {
 import { toPublicOrder, toPublicProduct } from '@/lib/data/projections';
 import { getMarketplaceCatalog, upsertSellerProductDemo } from '@/lib/data/repository';
 import { checkRateLimit } from '@/lib/rate-limit';
-import { sanitizeCsvCell } from '@/lib/security';
+import { isSafeImageUrl, parseCsvLine, safeRedirectPath, sanitizeCsvCell } from '@/lib/security';
 import { calculateProfitMetrics } from '@/lib/utils';
 
 function seedTestFixtures() {
@@ -373,6 +373,23 @@ describe('HostelBites Acceptance Tests (Tests 1–13)', () => {
 
     expect(order.payment_status).toBe('awaiting_verification');
     expect(order.payment_status).not.toBe('verified');
+
+    const proofOrder = placeOrderDemo({
+      customer_id: 'user-customer-1',
+      seller_id: 'store-maggi-corner',
+      campus_id: 'campus-amrita-amaravati',
+      hostel_id: 'hostel-boys',
+      block: 'B',
+      room_number: '204',
+      delivery_instructions: '',
+      fulfilment_method: 'pickup',
+      payment_method: 'upi',
+      payment_proof_url: 'data:image/jpeg;base64,ZmFrZQ==',
+      items: [{ product_id: maggi.id, quantity: 1 }],
+    });
+
+    expect(proofOrder.payment_status).toBe('awaiting_verification');
+    expect(proofOrder.payment_proof_url).toBe('data:image/jpeg;base64,ZmFrZQ==');
   });
 
   it('TEST 10 — Admin approval: new seller store is pending & hidden until approved', () => {
@@ -452,5 +469,88 @@ describe('HostelBites Acceptance Tests (Tests 1–13)', () => {
     const girlsCatalog = await getMarketplaceCatalog({ hostelId: 'hostel-girls' });
     expect(girlsCatalog.stores.map((s) => s.id)).toEqual(['store-midnight-munchies']);
     expect(girlsCatalog.products.map((p) => p.seller_id)).toEqual(['store-midnight-munchies']);
+  });
+
+  it('TEST 14 — Security hardening: duplicate product IDs cannot oversell, delivery zones enforce hostel, XSS/redirect checks work', () => {
+    const maggi = seedMaggi(4);
+
+    // Duplicate item IDs in same payload must not bypass stock limit (3 + 3 > 4)
+    expect(() =>
+      placeOrderDemo({
+        customer_id: 'user-customer-1',
+        seller_id: 'store-maggi-corner',
+        campus_id: 'campus-amrita-amaravati',
+        hostel_id: 'hostel-boys',
+        block: 'B',
+        room_number: '204',
+        delivery_instructions: '',
+        fulfilment_method: 'pickup',
+        payment_method: 'cash',
+        items: [
+          { product_id: maggi.id, quantity: 3 },
+          { product_id: maggi.id, quantity: 3 },
+        ],
+      })
+    ).toThrow(/insufficient stock/i);
+
+    // Delivery with null hostel_id must be rejected when delivery_hostel_ids is restricted
+    expect(() =>
+      placeOrderDemo({
+        customer_id: 'user-customer-1',
+        seller_id: 'store-maggi-corner',
+        campus_id: 'campus-amrita-amaravati',
+        hostel_id: null,
+        block: 'B',
+        room_number: '204',
+        delivery_instructions: '',
+        fulfilment_method: 'delivery',
+        payment_method: 'cash',
+        items: [{ product_id: maggi.id, quantity: 1 }],
+      })
+    ).toThrow(/service area/i);
+
+    // Pickup order cannot transition to out_for_delivery
+    const pickupOrder = placeOrderDemo({
+      customer_id: 'user-customer-1',
+      seller_id: 'store-maggi-corner',
+      campus_id: 'campus-amrita-amaravati',
+      hostel_id: 'hostel-boys',
+      block: 'B',
+      room_number: '204',
+      delivery_instructions: '',
+      fulfilment_method: 'pickup',
+      payment_method: 'cash',
+      items: [{ product_id: maggi.id, quantity: 1 }],
+    });
+    transitionOrderStatusDemo({ order_id: pickupOrder.id, actor_id: 'user-seller-1', next_status: 'accepted' });
+    transitionOrderStatusDemo({ order_id: pickupOrder.id, actor_id: 'user-seller-1', next_status: 'preparing' });
+    transitionOrderStatusDemo({ order_id: pickupOrder.id, actor_id: 'user-seller-1', next_status: 'ready' });
+    expect(() =>
+      transitionOrderStatusDemo({
+        order_id: pickupOrder.id,
+        actor_id: 'user-seller-1',
+        next_status: 'out_for_delivery',
+      })
+    ).toThrow(/pickup/i);
+
+    // Image URL / SVG XSS & Open Redirect & CSV quoted parsing checks
+    expect(isSafeImageUrl('data:image/jpeg;base64,/9j/4AAQ')).toBe(true);
+    expect(isSafeImageUrl('https://cdn.example.com/photo.png')).toBe(true);
+    expect(isSafeImageUrl('data:image/svg+xml;base64,PHN2Zz4=')).toBe(false);
+    expect(isSafeImageUrl('javascript:alert(1)')).toBe(false);
+
+    expect(safeRedirectPath('/checkout')).toBe('/checkout');
+    expect(safeRedirectPath('https://evil.com')).toBe('/');
+    expect(safeRedirectPath('//evil.com')).toBe('/');
+
+    expect(parseCsvLine('"Hot, Spicy Maggi",maggi,14,25,10,5,"Cheese, chili"')).toEqual([
+      'Hot, Spicy Maggi',
+      'maggi',
+      '14',
+      '25',
+      '10',
+      '5',
+      'Cheese, chili',
+    ]);
   });
 });

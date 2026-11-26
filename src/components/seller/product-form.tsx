@@ -52,7 +52,7 @@ export function ProductForm({
           category_id: categoryId || null,
           sku,
           unit,
-          image_url: imageUrl || undefined,
+          image_url: imageUrl.trim(),
           buying_cost: numBuy,
           selling_price: numSell,
           stock_quantity: Math.max(0, Math.floor(numStock)),
@@ -119,11 +119,11 @@ export function ProductForm({
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs text-[#3B332B] mb-1">Image URL</label>
+              <label className="block text-xs text-[#3B332B] mb-1">Image URL (optional)</label>
               <Input
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="https://images.unsplash.com/..."
+                placeholder="Leave blank to show item name text"
               />
             </div>
           </div>
@@ -159,7 +159,7 @@ export function ProductForm({
               <label className="block text-xs text-[#3B332B] mb-1">Stock Quantity *</label>
               <Input
                 type="number"
-                min="0"
+                min={initialProduct?.reserved_quantity ?? 0}
                 required
                 value={stockQuantity}
                 onChange={(e) => setStockQuantity(e.target.value)}

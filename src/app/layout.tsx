@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   title: 'HostelBites — Your Campus. Your Cravings.',
   description:
     'Multi-vendor campus & hostel food marketplace for Maggi, snacks, drinks, and late-night cravings.',
+  icons: {
+    icon: '/icon.png',
+    apple: '/icon.png',
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',

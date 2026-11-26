@@ -30,9 +30,12 @@ export default function PlatformComplaintsPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'resolved', resolution_note: note }),
     });
+    const data = await res.json().catch(() => ({}));
     if (res.ok) {
       toast.success('Ticket marked resolved');
       load();
+    } else {
+      toast.error(data.error || 'Failed to resolve ticket');
     }
   };
 

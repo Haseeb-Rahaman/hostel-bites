@@ -3,27 +3,37 @@ import { z } from 'zod';
 import { AuthError, requireAuth } from '@/lib/auth/session';
 import { getCustomerOrders, placeCustomerOrder } from '@/lib/data/repository';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { isSafeImageUrl } from '@/lib/security';
 
 const placeOrderSchema = z.object({
-  seller_id: z.string().min(1),
-  campus_id: z.string().nullable().optional(),
-  hostel_id: z.string().nullable().optional(),
-  block: z.string().optional().default(''),
-  room_number: z.string().optional().default(''),
-  delivery_instructions: z.string().optional().default(''),
+  seller_id: z.string().min(1).max(100),
+  campus_id: z.string().max(100).nullable().optional(),
+  hostel_id: z.string().max(100).nullable().optional(),
+  block: z.string().max(40).optional().default(''),
+  room_number: z.string().max(40).optional().default(''),
+  delivery_instructions: z.string().max(300).optional().default(''),
   fulfilment_method: z.enum(['pickup', 'delivery']),
   payment_method: z.enum(['upi', 'cash']),
-  upi_reference: z.string().optional().default(''),
-  payment_proof_url: z.string().optional().default(''),
+  upi_reference: z.string().max(80).optional().default(''),
+  payment_proof_url: z
+    .string()
+    .max(1_500_000, 'Payment screenshot is too large')
+    .refine(
+      (v) => v === '' || (isSafeImageUrl(v) && !v.startsWith('/')),
+      'Invalid payment screenshot format (PNG, JPEG, or WebP required)'
+    )
+    .optional()
+    .default(''),
   items: z
     .array(
       z.object({
-        product_id: z.string().min(1),
-        quantity: z.number().int().positive(),
+        product_id: z.string().min(1).max(100),
+        quantity: z.number().int().positive().max(100),
         expected_price: z.number().nonnegative().optional(),
       })
     )
-    .min(1),
+    .min(1)
+    .max(50),
 });
 
 export async function GET() {
