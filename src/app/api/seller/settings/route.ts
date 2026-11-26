@@ -11,6 +11,12 @@ const safeOptUrl = z
   .refine((v) => isSafeImageUrl(v, { allowHttpLocal: true }), 'Invalid image URL')
   .optional();
 
+const safeQrUrl = z
+  .string()
+  .max(1_600_000, 'QR image is too large')
+  .refine((v) => isSafeImageUrl(v, { allowHttpLocal: true }), 'Invalid QR image URL')
+  .optional();
+
 const settingsSchema = z.object({
   name: z.string().min(2).max(100).optional(),
   description: z.string().max(500).optional(),
@@ -26,6 +32,7 @@ const settingsSchema = z.object({
   delivery_fee: z.number().nonnegative().max(1_000).optional(),
   order_capacity: z.number().int().positive().max(500).optional(),
   upi_id: z.string().max(100).optional(),
+  upi_qr_url: safeQrUrl,
   operating_hours: z.object({ open: z.string().max(10), close: z.string().max(10) }).optional(),
   delivery_hostel_ids: z.array(z.string().max(100)).max(50).optional(),
 });

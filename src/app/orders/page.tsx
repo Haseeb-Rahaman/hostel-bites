@@ -89,6 +89,10 @@ export default function OrdersListPage() {
                     >
                       {order.status.replace(/_/g, ' ').toUpperCase()}
                     </Badge>
+                    {!['cancelled', 'rejected'].includes(order.status) &&
+                      (order.payment_status === 'pending' || order.payment_status === 'failed') && (
+                        <Badge variant="lime">PAY VIA UPI →</Badge>
+                      )}
                   </div>
                   <div className="font-bold text-base">{order.seller_name}</div>
                   <div className="text-xs text-[#3B332B]">

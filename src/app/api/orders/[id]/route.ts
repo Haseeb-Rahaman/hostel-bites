@@ -1,7 +1,28 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import { AuthError, requireAuth } from '@/lib/auth/session';
-import { getOrderForActor, transitionOrderStatus } from '@/lib/data/repository';
+import {
+  getOrderForActor,
+  getOrderSellerPaymentInfo,
+  submitOrderUpiPayment,
+  transitionOrderStatus,
+} from '@/lib/data/repository';
 import { toPublicOrder } from '@/lib/data/projections';
+import { isSafeImageUrl } from '@/lib/security';
+
+const submitOrderUpiSchema = z.object({
+  action: z.literal('submit_upi_payment'),
+  payment_proof_url: z
+    .string()
+    .trim()
+    .min(1, 'Payment screenshot is required')
+    .max(1_600_000, 'Payment screenshot is too large')
+    .refine(
+      (v) => isSafeImageUrl(v) && !v.startsWith('/'),
+      'Invalid payment screenshot format (PNG, JPEG, or WebP required)'
+    ),
+  upi_reference: z.string().trim().max(80).optional().default(''),
+});
 
 export async function GET(
   _req: Request,
@@ -14,7 +35,8 @@ export async function GET(
     if (!order) {
       return NextResponse.json({ error: 'Order not found or access denied' }, { status: 404 });
     }
-    return NextResponse.json({ order });
+    const sellerPayment = await getOrderSellerPaymentInfo(order.seller_id);
+    return NextResponse.json({ order, sellerPayment });
   } catch (err) {
     if (err instanceof AuthError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
@@ -50,6 +72,25 @@ export async function PATCH(
         actor_id: user.id,
         next_status: 'cancelled',
         note: body.reason || 'Cancelled by customer',
+      });
+      return NextResponse.json({ order: toPublicOrder(updated) });
+    }
+    if (body.action === 'submit_upi_payment') {
+      if (order.customer_id !== user.id) {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      const parsed = submitOrderUpiSchema.safeParse(body);
+      if (!parsed.success) {
+        return NextResponse.json(
+          { error: parsed.error.issues[0]?.message || 'Invalid UPI payment payload' },
+          { status: 400 }
+        );
+      }
+      const updated = await submitOrderUpiPayment({
+        order_id: id,
+        customer_id: user.id,
+        payment_proof_url: parsed.data.payment_proof_url,
+        upi_reference: parsed.data.upi_reference,
       });
       return NextResponse.json({ order: toPublicOrder(updated) });
     }

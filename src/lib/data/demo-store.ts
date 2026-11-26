@@ -761,6 +761,7 @@ export function createSellerStoreDemo(input: {
   hostel_id: string | null;
   pickup_location: string;
   upi_id?: string;
+  upi_qr_url?: string;
 }): SellerStore {
   const db = getDemoDb();
   const baseSlug = slugify(input.name) || 'store';
@@ -793,7 +794,7 @@ export function createSellerStoreDemo(input: {
     order_capacity: 20,
     commission_rate: db.settings.default_commission_rate,
     upi_id: input.upi_id || '',
-    upi_qr_url: '',
+    upi_qr_url: input.upi_qr_url || '',
     operating_hours: { open: '18:00', close: '03:00' },
     rating: 5.0,
     total_orders: 0,
@@ -1004,5 +1005,77 @@ export function verifyCoffeeSupportDemo(
   emitRealtimeEvent('coffee', { type: `coffee_${status}`, entryId: entry.id });
   persistDemoDb();
   return entry;
+}
+
+export function submitOrderUpiPaymentDemo(input: {
+  order_id: string;
+  customer_id: string;
+  payment_proof_url: string;
+  upi_reference?: string;
+}): Order {
+  const db = getDemoDb();
+  const order = db.orders.find((o) => o.id === input.order_id);
+  if (!order) throw new Error('Order not found');
+  if (order.customer_id !== input.customer_id) throw new Error('Forbidden');
+  if (order.status === 'cancelled' || order.status === 'rejected') {
+    throw new Error(`Cannot pay for a ${order.status} order`);
+  }
+  if (
+    order.payment_status === 'verified' ||
+    order.payment_status === 'cash_collected' ||
+    order.payment_status === 'refunded'
+  ) {
+    throw new Error('Payment for this order is already settled');
+  }
+
+  const cleanProof = input.payment_proof_url.trim();
+  if (!cleanProof) {
+    throw new Error('Payment screenshot is required');
+  }
+
+  const cleanUtr = (input.upi_reference || '').trim();
+  if (cleanUtr) {
+    const duplicate = db.orders.some(
+      (o) =>
+        o.id !== order.id &&
+        o.status !== 'cancelled' &&
+        o.status !== 'rejected' &&
+        o.payment_status !== 'failed' &&
+        o.upi_reference.trim().toLowerCase() === cleanUtr.toLowerCase()
+    );
+    if (duplicate) {
+      throw new Error('This UPI reference ID is already attached to another order');
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  order.payment_method = 'upi';
+  order.payment_proof_url = cleanProof;
+  order.upi_reference = cleanUtr;
+  order.payment_status = 'awaiting_verification';
+  order.updated_at = nowIso;
+
+  const store = db.stores.find((s) => s.id === order.seller_id);
+  if (store) {
+    db.notifications.unshift({
+      id: uid('notif'),
+      user_id: store.owner_id,
+      title: `UPI Proof Uploaded · ${order.order_number}`,
+      body: `${order.customer_name || 'Customer'} uploaded payment screenshot for ₹${order.total}`,
+      type: 'payment_proof',
+      reference_id: order.id,
+      is_read: false,
+      created_at: nowIso,
+    });
+  }
+
+  emitRealtimeEvent('orders', {
+    type: 'order_payment_submitted',
+    orderId: order.id,
+    sellerId: order.seller_id,
+    customerId: order.customer_id,
+  });
+  persistDemoDb();
+  return order;
 }
 

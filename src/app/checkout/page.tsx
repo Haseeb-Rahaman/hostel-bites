@@ -3,14 +3,14 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, CheckCircle2, Clock, ImagePlus, Maximize2, QrCode, Trash2, Wallet } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock, Maximize2, QrCode, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomerShell } from '@/components/customer/customer-shell';
 import { ParkRideCanvas } from '@/components/customer/park-ride-canvas';
+import { UpiPaymentPanel } from '@/components/customer/upi-payment-panel';
 import { useAuth, useCart } from '@/components/providers/app-providers';
 import { Badge, Button, Input, Select, Textarea } from '@/components/ui/primitives';
 import { Campus, FulfilmentMethod, Hostel, PaymentMethod, SellerStore } from '@/types/domain';
-import { processImageFileToDataUrl } from '@/lib/image-upload';
 import { formatINR } from '@/lib/utils';
 
 export default function CheckoutPage() {
@@ -32,30 +32,7 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
   const [upiReference, setUpiReference] = useState('');
   const [paymentProofUrl, setPaymentProofUrl] = useState('');
-  const [uploadingProof, setUploadingProof] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  const handleScreenshotChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingProof(true);
-    try {
-      const dataUrl = await processImageFileToDataUrl(file, {
-        maxDataUrlLength: 1_450_000,
-        primaryDim: 1200,
-        primaryQuality: 0.8,
-        fallbackDim: 900,
-        fallbackQuality: 0.55,
-      });
-      setPaymentProofUrl(dataUrl);
-      toast.success('Payment screenshot attached');
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not process screenshot');
-    } finally {
-      setUploadingProof(false);
-      e.target.value = '';
-    }
-  };
 
   useEffect(() => {
     fetch('/api/catalog', { cache: 'no-store' })
@@ -79,7 +56,7 @@ export default function CheckoutPage() {
           if (found && !found.delivery_enabled && found.pickup_enabled) {
             setFulfilment('pickup');
           }
-          if (found && !found.upi_id?.trim()) {
+          if (found && !found.upi_id?.trim() && !found.upi_qr_url?.trim()) {
             setPaymentMethod('cash');
           }
         }
@@ -174,7 +151,7 @@ export default function CheckoutPage() {
   const storeMissing = catalogLoaded && Boolean(cart.sellerId) && !store;
   const storeClosed = store ? !store.is_open || store.is_paused : false;
   const belowMinOrder = Boolean(store && subtotal < store.min_order_amount);
-  const upiConfigured = Boolean(store?.upi_id?.trim());
+  const upiConfigured = Boolean(store?.upi_id?.trim() || store?.upi_qr_url?.trim());
   const outsideZone = Boolean(
     fulfilment === 'delivery' &&
       store?.delivery_hostel_ids &&
@@ -355,70 +332,27 @@ export default function CheckoutPage() {
                 </button>
               </div>
 
-              {paymentMethod === 'upi' && upiConfigured && (
-                <div className="rounded-none border border-[#000000] bg-[#F5DECD] p-4 space-y-3">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#3B332B]">Seller UPI ID</span>
-                    <span className="font-mono font-bold text-[#000000]">
-                      {store?.upi_id}
-                    </span>
-                  </div>
-                  <div>
-                    <label className="block text-xs text-[#3B332B] mb-1">
-                      UPI Transaction / UTR Reference (Optional)
-                    </label>
-                    <Input
-                      value={upiReference}
-                      onChange={(e) => setUpiReference(e.target.value)}
-                      placeholder="e.g. 429188273612"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="block text-xs text-[#3B332B]">
-                      Payment Screenshot (Optional)
-                    </label>
-                    {!paymentProofUrl ? (
-                      <label className="flex items-center justify-center gap-2 border-[2px] border-dashed border-[#000000] bg-[#FDF6EC] px-4 py-3 text-xs font-bold uppercase text-[#000000] cursor-pointer hover:bg-[#F1B84A] transition-colors">
-                        <ImagePlus className="h-4 w-4" />
-                        <span>{uploadingProof ? 'Processing...' : 'Upload Payment Screenshot'}</span>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleScreenshotChange}
-                          disabled={uploadingProof}
-                          className="sr-only"
-                        />
-                      </label>
-                    ) : (
-                      <div className="border-2 border-[#000000] bg-[#FDF6EC] p-2.5 flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={paymentProofUrl}
-                            alt="Uploaded UPI payment screenshot"
-                            className="h-14 w-14 object-cover border border-[#000000] shrink-0"
-                          />
-                          <div className="text-xs min-w-0">
-                            <div className="font-bold text-[#000000]">Screenshot Attached</div>
-                            <div className="text-[#3B332B] truncate">Ready to submit with order</div>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setPaymentProofUrl('')}
-                          className="inline-flex items-center gap-1 border-2 border-[#000000] bg-[#E6753E] px-2.5 py-1 text-xs font-bold uppercase text-[#000000] cursor-pointer shrink-0"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" /> Remove
-                        </button>
-                      </div>
-                    )}
-                  </div>
+              {paymentMethod === 'upi' && upiConfigured && store && (
+                <div className="space-y-3">
+                  <UpiPaymentPanel
+                    payeeName={store.name}
+                    upiId={store.upi_id}
+                    qrImageUrl={store.upi_qr_url}
+                    amountInr={total}
+                    paymentNote={`HostelBites Order at ${store.name}`}
+                    upiReference={upiReference}
+                    onUpiReferenceChange={setUpiReference}
+                    paymentProofUrl={paymentProofUrl}
+                    onPaymentProofChange={setPaymentProofUrl}
+                    proofRequired={false}
+                    proofLabel="Payment Screenshot"
+                    qrAlt={`${store.name} UPI QR Code`}
+                  />
                   <div className="flex items-start gap-2 text-xs text-[#92400E]">
                     <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                     <span>
-                      Submitting a UPI reference or payment screenshot marks your payment as{' '}
-                      <strong>Awaiting Verification</strong>. The seller will verify receipt before
-                      marking it paid.
+                      Upload your payment screenshot here now, or place your order and upload it
+                      from the <strong>Order Tracking</strong> section right after paying.
                     </span>
                   </div>
                 </div>

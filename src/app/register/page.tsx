@@ -3,11 +3,12 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Store, User, UserPlus } from 'lucide-react';
+import { ImagePlus, Store, Trash2, User, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomerShell } from '@/components/customer/customer-shell';
 import { useAuth, useCampusLocation } from '@/components/providers/app-providers';
 import { Button, Input, Select, Textarea } from '@/components/ui/primitives';
+import { processImageFileToDataUrl } from '@/lib/image-upload';
 import { Campus, Hostel } from '@/types/domain';
 
 function RegisterContent() {
@@ -33,7 +34,31 @@ function RegisterContent() {
   const [storeDescription, setStoreDescription] = useState('');
   const [pickupLocation, setPickupLocation] = useState('');
   const [upiId, setUpiId] = useState('');
+  const [upiQrUrl, setUpiQrUrl] = useState('');
+  const [uploadingQr, setUploadingQr] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingQr(true);
+    try {
+      const dataUrl = await processImageFileToDataUrl(file, {
+        maxDataUrlLength: 1_450_000,
+        primaryDim: 900,
+        primaryQuality: 0.85,
+        fallbackDim: 640,
+        fallbackQuality: 0.65,
+      });
+      setUpiQrUrl(dataUrl);
+      toast.success('UPI QR code attached');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not process QR image');
+    } finally {
+      setUploadingQr(false);
+      e.target.value = '';
+    }
+  };
 
   useEffect(() => {
     fetch('/api/catalog', { cache: 'no-store' })
@@ -79,6 +104,7 @@ function RegisterContent() {
           store_description: storeDescription,
           pickup_location: pickupLocation,
           upi_id: upiId,
+          upi_qr_url: upiQrUrl,
         }),
       });
       const data = await res.json();
@@ -260,6 +286,41 @@ function RegisterContent() {
                       placeholder="name@okicici"
                     />
                   </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs text-[#3B332B]">Seller UPI QR Code (optional)</label>
+                  {!upiQrUrl ? (
+                    <label className="flex items-center justify-center gap-2 border-2 border-dashed border-[#000000] bg-[#FFF9EB] px-3 py-2 text-xs font-bold uppercase text-[#000000] cursor-pointer hover:bg-[#F1B84A]">
+                      <ImagePlus className="h-4 w-4" />
+                      <span>{uploadingQr ? 'Processing...' : 'Upload UPI QR Image'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        onChange={handleQrUpload}
+                        disabled={uploadingQr}
+                        className="sr-only"
+                      />
+                    </label>
+                  ) : (
+                    <div className="flex items-center justify-between gap-2 border-2 border-[#000000] bg-[#FFF9EB] p-2">
+                      <div className="flex items-center gap-2">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={upiQrUrl}
+                          alt="Seller UPI QR preview"
+                          className="h-12 w-12 object-contain border border-[#000000] bg-[#FFFFFF]"
+                        />
+                        <span className="text-xs font-bold">UPI QR Attached</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setUpiQrUrl('')}
+                        className="inline-flex items-center gap-1 border-2 border-[#000000] bg-[#E6753E] px-2 py-1 text-xs font-bold uppercase cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Remove
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <p className="text-[11px] text-[#3B332B] font-semibold">
                   Your store will appear exclusively to students browsing{' '}

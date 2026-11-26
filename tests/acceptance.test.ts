@@ -10,6 +10,7 @@ import {
   releaseExpiredReservationsDemo,
   resetDemoDb,
   setStoreApprovalDemo,
+  submitOrderUpiPaymentDemo,
   transitionOrderStatusDemo,
   verifyCoffeeSupportDemo,
 } from '@/lib/data/demo-store';
@@ -666,5 +667,44 @@ describe('HostelBites Acceptance Tests (Tests 1–13)', () => {
     // Public entries must not leak proof URLs or UTRs
     expect('payment_proof_url' in summary.entries[0]).toBe(false);
     expect('upi_reference' in summary.entries[0]).toBe(false);
+  });
+
+  it('TEST 17 — Customer can pay pending/cash order via UPI with screenshot inside Order section', () => {
+    seedMaggi(20);
+    const store = getDemoDb().stores.find((s) => s.id === 'store-maggi-corner')!;
+    store.upi_qr_url = 'https://example.com/seller-qr.png';
+
+    const order = placeOrderDemo({
+      customer_id: 'user-customer-1',
+      seller_id: 'store-maggi-corner',
+      campus_id: 'campus-amrita-amaravati',
+      hostel_id: 'hostel-boys',
+      block: 'B',
+      room_number: '204',
+      delivery_instructions: '',
+      fulfilment_method: 'pickup',
+      payment_method: 'cash',
+      items: [{ product_id: getDemoDb().products[0].id, quantity: 1 }],
+    });
+    expect(order.payment_status).toBe('cash_pending');
+
+    const proof = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAoMBgQmR2S8AAAAASUVORK5CYII=';
+
+    expect(() =>
+      submitOrderUpiPaymentDemo({
+        order_id: order.id,
+        customer_id: 'user-customer-1',
+        payment_proof_url: '',
+      })
+    ).toThrow(/screenshot/i);
+
+    const updated = submitOrderUpiPaymentDemo({
+      order_id: order.id,
+      customer_id: 'user-customer-1',
+      payment_proof_url: proof,
+    });
+    expect(updated.payment_method).toBe('upi');
+    expect(updated.payment_status).toBe('awaiting_verification');
+    expect(updated.payment_proof_url).toBe(proof);
   });
 });

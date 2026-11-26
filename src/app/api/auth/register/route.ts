@@ -5,6 +5,7 @@ import { createSellerStoreDemo, getDemoDb, hashPassword, persistDemoDb } from '@
 import { setDemoSessionCookie } from '@/lib/auth/session';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { slugify } from '@/lib/utils';
+import { isSafeImageUrl } from '@/lib/security';
 import { Profile } from '@/types/domain';
 
 const registerSchema = z.object({
@@ -19,6 +20,11 @@ const registerSchema = z.object({
   hostel_id: z.string().nullable().optional(),
   pickup_location: z.string().max(160).optional(),
   upi_id: z.string().max(100).optional(),
+  upi_qr_url: z
+    .string()
+    .max(1_600_000, 'UPI QR image is too large')
+    .refine((v) => isSafeImageUrl(v, { allowHttpLocal: true }), 'Invalid QR image URL')
+    .optional(),
 });
 
 export async function POST(req: Request) {
@@ -78,6 +84,7 @@ export async function POST(req: Request) {
             hostel_id: input.hostel_id || null,
             pickup_location: input.pickup_location?.trim() || 'Hostel Room Pickup',
             upi_id: input.upi_id?.trim() || '',
+            upi_qr_url: input.upi_qr_url?.trim() || '',
             approval_status: 'pending',
             is_open: false,
           })
@@ -153,6 +160,7 @@ export async function POST(req: Request) {
         hostel_id: newProfile.default_hostel_id,
         pickup_location: input.pickup_location?.trim() || 'Hostel Room Pickup',
         upi_id: input.upi_id?.trim(),
+        upi_qr_url: input.upi_qr_url?.trim(),
       });
       if (!hasPlatformAdmin && !requireAdminApproval) {
         store.approval_status = 'approved';

@@ -11,6 +11,7 @@ import {
   recordStockPurchaseDemo,
   releaseExpiredReservationsDemo,
   setStoreApprovalDemo,
+  submitOrderUpiPaymentDemo,
   transitionOrderStatusDemo,
 } from '@/lib/data/demo-store';
 import { toPublicOrder, toPublicProduct } from '@/lib/data/projections';
@@ -280,6 +281,82 @@ export async function getOrderForActor(
   if (role === 'seller' && sellerStoreId === order.seller_id) return order;
   if (order.customer_id === actorId) return toPublicOrder(order);
   return null;
+}
+
+export async function getOrderSellerPaymentInfo(sellerId: string): Promise<{
+  name: string;
+  upi_id: string;
+  upi_qr_url: string;
+} | null> {
+  const { mode, supabase } = await getActiveBackend();
+  if (mode === 'supabase' && supabase) {
+    const { data } = await supabase
+      .from('seller_stores')
+      .select('name, upi_id, upi_qr_url')
+      .eq('id', sellerId)
+      .maybeSingle();
+    if (!data) return null;
+    return {
+      name: data.name || 'Seller',
+      upi_id: data.upi_id || '',
+      upi_qr_url: data.upi_qr_url || '',
+    };
+  }
+  const db = getDemoDb();
+  const store = db.stores.find((s) => s.id === sellerId);
+  if (!store) return null;
+  return {
+    name: store.name,
+    upi_id: store.upi_id || '',
+    upi_qr_url: store.upi_qr_url || '',
+  };
+}
+
+export async function submitOrderUpiPayment(input: {
+  order_id: string;
+  customer_id: string;
+  payment_proof_url: string;
+  upi_reference?: string;
+}): Promise<Order> {
+  const { mode, supabase } = await getActiveBackend();
+  if (mode === 'supabase' && supabase) {
+    const cleanProof = input.payment_proof_url.trim();
+    if (!cleanProof) throw new Error('Payment screenshot is required');
+    const { data: existing } = await supabase
+      .from('orders')
+      .select('*')
+      .eq('id', input.order_id)
+      .maybeSingle();
+    if (!existing) throw new Error('Order not found');
+    if (existing.customer_id !== input.customer_id) throw new Error('Forbidden');
+    if (existing.status === 'cancelled' || existing.status === 'rejected') {
+      throw new Error(`Cannot pay for a ${existing.status} order`);
+    }
+    if (
+      existing.payment_status === 'verified' ||
+      existing.payment_status === 'cash_collected' ||
+      existing.payment_status === 'refunded'
+    ) {
+      throw new Error('Payment for this order is already settled');
+    }
+
+    const { data: updated, error } = await supabase
+      .from('orders')
+      .update({
+        payment_method: 'upi',
+        payment_proof_url: cleanProof,
+        upi_reference: (input.upi_reference || '').trim(),
+        payment_status: 'awaiting_verification',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', input.order_id)
+      .select('*, items:order_items(id,order_id,product_id,product_name_snapshot,selling_price_snapshot,quantity,line_total), events:order_status_events(*)')
+      .single();
+    if (error || !updated) throw new Error(error?.message || 'Failed to save payment proof');
+    return updated as Order;
+  }
+
+  return submitOrderUpiPaymentDemo(input);
 }
 
 export async function placeCustomerOrder(input: {

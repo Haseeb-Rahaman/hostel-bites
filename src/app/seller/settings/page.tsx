@@ -1,15 +1,17 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Save, Settings } from 'lucide-react';
+import { ImagePlus, Save, Settings, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { SellerShell } from '@/components/seller/seller-shell';
 import { Button, Input, Textarea } from '@/components/ui/primitives';
+import { processImageFileToDataUrl } from '@/lib/image-upload';
 import { Hostel, SellerStore } from '@/types/domain';
 
 export default function SellerSettingsPage() {
   const [store, setStore] = useState<SellerStore | null>(null);
   const [hostels, setHostels] = useState<Hostel[]>([]);
+  const [uploadingQr, setUploadingQr] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -43,7 +45,8 @@ export default function SellerSettingsPage() {
         delivery_enabled: store.delivery_enabled,
         delivery_fee: Number(store.delivery_fee),
         order_capacity: Number(store.order_capacity),
-        upi_id: store.upi_id,
+        upi_id: (store.upi_id || '').trim(),
+        upi_qr_url: (store.upi_qr_url || '').trim(),
         operating_hours: store.operating_hours,
         delivery_hostel_ids: store.delivery_hostel_ids || [],
       }),
@@ -52,7 +55,30 @@ export default function SellerSettingsPage() {
     if (res.ok) {
       toast.success('Store settings saved & synced');
     } else {
-      toast.error('Failed to save settings');
+      const d = await res.json().catch(() => ({}));
+      toast.error(d.error || 'Failed to save settings');
+    }
+  };
+
+  const handleQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !store) return;
+    setUploadingQr(true);
+    try {
+      const dataUrl = await processImageFileToDataUrl(file, {
+        maxDataUrlLength: 1_450_000,
+        primaryDim: 900,
+        primaryQuality: 0.85,
+        fallbackDim: 640,
+        fallbackQuality: 0.65,
+      });
+      setStore({ ...store, upi_qr_url: dataUrl });
+      toast.success('UPI QR code uploaded — click Save Settings to publish');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not process QR image');
+    } finally {
+      setUploadingQr(false);
+      e.target.value = '';
     }
   };
 
@@ -126,7 +152,72 @@ export default function SellerSettingsPage() {
             <Input
               value={store.upi_id}
               onChange={(e) => setStore({ ...store, upi_id: e.target.value })}
+              placeholder="yourname@okicici"
             />
+          </div>
+          <div className="sm:col-span-2 space-y-2 border-2 border-[#000000] bg-[#FDF6EC] p-3.5">
+            <label className="block text-xs font-bold text-[#000000]">
+              Seller UPI QR Code (customers scan this to pay you directly)
+            </label>
+            {store.upi_qr_url?.trim() ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-[#000000] bg-[#FFF9EB] p-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={store.upi_qr_url.trim()}
+                    alt="Seller UPI QR preview"
+                    className="h-24 w-24 object-contain border-2 border-[#000000] bg-[#FFFFFF] p-1 shrink-0"
+                  />
+                  <div className="text-xs min-w-0">
+                    <div className="font-black text-[#000000]">UPI QR Ready</div>
+                    <div className="text-[#3B332B] max-w-[240px] truncate">
+                      {store.upi_qr_url.startsWith('data:image/')
+                        ? 'Shown on checkout & customer order pages'
+                        : store.upi_qr_url}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <label className="inline-flex items-center gap-1.5 border-2 border-[#000000] bg-[#F1B84A] px-2.5 py-1.5 text-xs font-bold uppercase text-[#000000] cursor-pointer hover:bg-[#62CEB9] transition-colors">
+                    <ImagePlus className="h-3.5 w-3.5" />
+                    <span>{uploadingQr ? 'Uploading...' : 'Replace QR'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={handleQrUpload}
+                      disabled={uploadingQr}
+                      className="sr-only"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setStore({ ...store, upi_qr_url: '' })}
+                    className="inline-flex items-center gap-1 border-2 border-[#000000] bg-[#E6753E] px-2.5 py-1.5 text-xs font-bold uppercase text-[#000000] cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Remove
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <label className="flex items-center justify-center gap-2 border-[2px] border-dashed border-[#000000] bg-[#FFF9EB] px-4 py-3 text-xs font-bold uppercase text-[#000000] cursor-pointer hover:bg-[#F1B84A] transition-colors">
+                <ImagePlus className="h-4 w-4" />
+                <span>{uploadingQr ? 'Processing QR...' : 'Upload UPI QR Image (PNG, JPG, WebP)'}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={handleQrUpload}
+                  disabled={uploadingQr}
+                  className="sr-only"
+                />
+              </label>
+            )}
+            {!store.upi_qr_url?.startsWith('data:image/') && (
+              <Input
+                value={store.upi_qr_url || ''}
+                onChange={(e) => setStore({ ...store, upi_qr_url: e.target.value })}
+                placeholder="Or paste QR image URL (https://...)"
+              />
+            )}
           </div>
           <div>
             <label className="block text-xs text-[#3B332B] mb-1">Prep Time (minutes)</label>
