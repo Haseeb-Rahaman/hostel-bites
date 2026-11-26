@@ -2,13 +2,14 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Download, Edit3, Plus, Trash2, Upload } from 'lucide-react';
+import { ClipboardPaste, Download, Edit3, Plus, Trash2, Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { SellerShell } from '@/components/seller/seller-shell';
-import { Badge, Button, Input, Select } from '@/components/ui/primitives';
-import { SellerProduct } from '@/types/domain';
+import { Badge, Button, Input, Select, Textarea } from '@/components/ui/primitives';
+import { Category, SellerProduct } from '@/types/domain';
 import { calculateProfitMetrics, formatINR } from '@/lib/utils';
 import { parseCsvLine } from '@/lib/security';
+import { ParsedMenuItem, parseWhatsappMenuText } from '@/lib/parse-whatsapp-menu';
 
 interface ParsedCsvRow {
   name: string;
@@ -23,20 +24,97 @@ interface ParsedCsvRow {
 
 export default function SellerProductsPage() {
   const [products, setProducts] = useState<SellerProduct[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCsv, setShowCsv] = useState(false);
   const [csvRows, setCsvRows] = useState<ParsedCsvRow[]>([]);
   const [duplicateMode, setDuplicateMode] = useState<'skip' | 'update'>('skip');
   const [importing, setImporting] = useState(false);
 
+  const [showPaste, setShowPaste] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+  const [defaultSellPrice, setDefaultSellPrice] = useState('20');
+  const [defaultBuyCost, setDefaultBuyCost] = useState('14');
+  const [defaultStockQty, setDefaultStockQty] = useState('10');
+  const [pasteDuplicateMode, setPasteDuplicateMode] = useState<'update' | 'skip'>('update');
+  const [disableUnlisted, setDisableUnlisted] = useState(false);
+  const [pastedRows, setPastedRows] = useState<ParsedMenuItem[]>([]);
+  const [savingPaste, setSavingPaste] = useState(false);
+
   const load = useCallback(async () => {
     const res = await fetch('/api/seller/workspace', { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       setProducts(data.products || []);
+      setCategories(data.categories || []);
     }
     setLoading(false);
   }, []);
+
+  const recomputePaste = (
+    text: string,
+    sell = defaultSellPrice,
+    buy = defaultBuyCost,
+    stock = defaultStockQty
+  ) => {
+    const parsed = parseWhatsappMenuText(text, {
+      defaultSellingPrice: Math.max(0, Number(sell) || 0),
+      defaultBuyingCost: Math.max(0, Number(buy) || 0),
+      defaultStock: Math.max(0, Math.floor(Number(stock) || 0)),
+    });
+    const existingMap = new Map(products.map((p) => [p.name.trim().toLowerCase(), p]));
+    setPastedRows(
+      parsed.map((item) => {
+        const existing = existingMap.get(item.name.trim().toLowerCase());
+        if (!existing) return item;
+        return {
+          ...item,
+          buying_cost: item.hasExplicitPrice ? item.buying_cost : existing.buying_cost,
+          selling_price: item.hasExplicitPrice ? item.selling_price : existing.selling_price,
+        };
+      })
+    );
+  };
+
+  const handleSavePaste = async () => {
+    const valid = pastedRows.filter((r) => r.name.trim().length >= 2);
+    if (valid.length === 0) {
+      toast.error('Paste at least one product line to add or update');
+      return;
+    }
+    setSavingPaste(true);
+    const res = await fetch('/api/seller/products/import', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rows: valid.map((r) => ({
+          name: r.name.trim(),
+          category: r.category,
+          buying_cost: r.buying_cost,
+          selling_price: r.selling_price,
+          stock_quantity: Math.max(0, Math.floor(r.stock_quantity)),
+          low_stock_threshold: r.low_stock_threshold,
+          preserve_existing_pricing: false,
+        })),
+        duplicateMode: pasteDuplicateMode,
+        disableUnlisted,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setSavingPaste(false);
+    if (res.ok) {
+      const s = data.summary;
+      toast.success(
+        `Synced menu: ${s.created} added, ${s.updated} updated${s.disabled ? `, ${s.disabled} disabled` : ''}`
+      );
+      setPasteText('');
+      setPastedRows([]);
+      setShowPaste(false);
+      load();
+    } else {
+      toast.error(data.error || 'Failed to sync pasted menu');
+    }
+  };
 
   useEffect(() => {
     void Promise.resolve().then(() => load());
@@ -174,7 +252,22 @@ export default function SellerProductsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={() => setShowCsv(!showCsv)}>
+          <Button
+            variant={showPaste ? 'primary' : 'secondary'}
+            onClick={() => {
+              setShowPaste(!showPaste);
+              if (!showPaste) setShowCsv(false);
+            }}
+          >
+            <ClipboardPaste className="h-4 w-4" /> Paste Text / WhatsApp Menu
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setShowCsv(!showCsv);
+              if (!showCsv) setShowPaste(false);
+            }}
+          >
             <Upload className="h-4 w-4" /> Bulk CSV Upload
           </Button>
           <Link href="/seller/products/new">
@@ -184,6 +277,269 @@ export default function SellerProductsPage() {
           </Link>
         </div>
       </div>
+
+      {/* Quick Paste WhatsApp / Text Menu Drawer */}
+      {showPaste && (
+        <div className="brutal-card brutal-shadow-lime p-5 space-y-4 bg-[#FDF6EC]">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-black text-lg">Quick Paste WhatsApp / Text Menu</h2>
+              <p className="text-xs text-[#3B332B]">
+                Paste your WhatsApp or Telegram snacks message directly (e.g. bulleted{' '}
+                <code>* Red Lay&apos;s</code>, optional prices like <code>* Pepsi - ₹20</code>, or qty{' '}
+                <code>(15)</code>). Room numbers, notes, and phone numbers are ignored automatically.
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setShowPaste(false)}
+              aria-label="Close paste drawer"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <div className="grid sm:grid-cols-4 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-[#3B332B] mb-1">
+                Default Sell Price (₹)
+              </label>
+              <Input
+                type="number"
+                min="0"
+                value={defaultSellPrice}
+                onChange={(e) => {
+                  setDefaultSellPrice(e.target.value);
+                  recomputePaste(pasteText, e.target.value, defaultBuyCost, defaultStockQty);
+                }}
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#3B332B] mb-1">
+                Default Buy Cost (₹)
+              </label>
+              <Input
+                type="number"
+                min="0"
+                value={defaultBuyCost}
+                onChange={(e) => {
+                  setDefaultBuyCost(e.target.value);
+                  recomputePaste(pasteText, defaultSellPrice, e.target.value, defaultStockQty);
+                }}
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#3B332B] mb-1">
+                Default Stock Qty
+              </label>
+              <Input
+                type="number"
+                min="0"
+                value={defaultStockQty}
+                onChange={(e) => {
+                  setDefaultStockQty(e.target.value);
+                  recomputePaste(pasteText, defaultSellPrice, defaultBuyCost, e.target.value);
+                }}
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#3B332B] mb-1">
+                Existing Products
+              </label>
+              <Select
+                value={pasteDuplicateMode}
+                onChange={(e) => setPasteDuplicateMode(e.target.value as 'update' | 'skip')}
+              >
+                <option value="update">Update &amp; Enable</option>
+                <option value="skip">Skip Existing</option>
+              </Select>
+            </div>
+          </div>
+
+          <Textarea
+            rows={7}
+            value={pasteText}
+            onChange={(e) => {
+              setPasteText(e.target.value);
+              recomputePaste(e.target.value);
+            }}
+            placeholder={`Night snacks available\n\n* Red Lay's\n* Dark Green Lay's\n* Kurkure Masala Munch - 20\n* Pepsi (15)`}
+            className="font-mono text-xs"
+          />
+
+          <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer text-[#3B332B]">
+            <input
+              type="checkbox"
+              checked={disableUnlisted}
+              onChange={(e) => setDisableUnlisted(e.target.checked)}
+              className="accent-[#000000]"
+            />
+            <span>Mark my other products unavailable if they are not in this pasted list</span>
+          </label>
+
+          {pastedRows.length > 0 && (
+            <div className="space-y-3">
+              <div className="overflow-x-auto border-2 border-[#000000] bg-[#FFFFFF]">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#F5DECD] border-b border-[#000000] text-[#3B332B] uppercase">
+                    <tr>
+                      <th className="p-2">Product Name</th>
+                      <th className="p-2">Category</th>
+                      <th className="p-2 text-right">Buy ₹</th>
+                      <th className="p-2 text-right">Sell ₹</th>
+                      <th className="p-2 text-right">Stock</th>
+                      <th className="p-2">Action</th>
+                      <th className="p-2 text-right">Remove</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#000000]">
+                    {pastedRows.map((row, idx) => {
+                      const isExisting = products.some(
+                        (p) => p.name.trim().toLowerCase() === row.name.trim().toLowerCase()
+                      );
+                      return (
+                        <tr key={`${row.name}-${idx}`}>
+                          <td className="p-2">
+                            <Input
+                              value={row.name}
+                              onChange={(e) =>
+                                setPastedRows((prev) =>
+                                  prev.map((r, i) => (i === idx ? { ...r, name: e.target.value } : r))
+                                )
+                              }
+                              className="py-1 text-xs"
+                            />
+                          </td>
+                          <td className="p-2">
+                            <Select
+                              value={row.category}
+                              onChange={(e) =>
+                                setPastedRows((prev) =>
+                                  prev.map((r, i) =>
+                                    i === idx ? { ...r, category: e.target.value } : r
+                                  )
+                                )
+                              }
+                              className="py-1 text-xs"
+                            >
+                              {(categories.length > 0
+                                ? categories
+                                : [
+                                    { id: 'maggi', slug: 'maggi', name: 'Maggi' },
+                                    { id: 'snacks', slug: 'snacks', name: 'Snacks' },
+                                    { id: 'drinks', slug: 'drinks', name: 'Drinks' },
+                                    { id: 'chocolates', slug: 'chocolates', name: 'Chocolates' },
+                                    { id: 'quick-bites', slug: 'quick-bites', name: 'Quick bites' },
+                                    { id: 'other-food', slug: 'other-food', name: 'Other food' },
+                                  ]
+                              ).map((c) => (
+                                <option key={c.id} value={c.slug}>
+                                  {c.name}
+                                </option>
+                              ))}
+                            </Select>
+                          </td>
+                          <td className="p-2 text-right">
+                            <Input
+                              type="number"
+                              min="0"
+                              value={row.buying_cost}
+                              onChange={(e) =>
+                                setPastedRows((prev) =>
+                                  prev.map((r, i) =>
+                                    i === idx ? { ...r, buying_cost: Number(e.target.value) || 0 } : r
+                                  )
+                                )
+                              }
+                              className="w-20 ml-auto text-right font-mono py-1 text-xs"
+                            />
+                          </td>
+                          <td className="p-2 text-right">
+                            <Input
+                              type="number"
+                              min="0"
+                              value={row.selling_price}
+                              onChange={(e) =>
+                                setPastedRows((prev) =>
+                                  prev.map((r, i) =>
+                                    i === idx ? { ...r, selling_price: Number(e.target.value) || 0 } : r
+                                  )
+                                )
+                              }
+                              className="w-20 ml-auto text-right font-mono py-1 text-xs"
+                            />
+                          </td>
+                          <td className="p-2 text-right">
+                            <Input
+                              type="number"
+                              min="0"
+                              value={row.stock_quantity}
+                              onChange={(e) =>
+                                setPastedRows((prev) =>
+                                  prev.map((r, i) =>
+                                    i === idx
+                                      ? { ...r, stock_quantity: Math.max(0, Math.floor(Number(e.target.value) || 0)) }
+                                      : r
+                                  )
+                                )
+                              }
+                              className="w-20 ml-auto text-right font-mono py-1 text-xs"
+                            />
+                          </td>
+                          <td className="p-2">
+                            {isExisting ? (
+                              <Badge variant={pasteDuplicateMode === 'update' ? 'warning' : 'muted'}>
+                                {pasteDuplicateMode === 'update' ? 'Update' : 'Skip'}
+                              </Badge>
+                            ) : (
+                              <Badge variant="success">Add New</Badge>
+                            )}
+                          </td>
+                          <td className="p-2 text-right">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() =>
+                                setPastedRows((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              aria-label={`Remove ${row.name}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5 text-[#B91C1C]" />
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-[#3B332B]">
+                  Detected {pastedRows.length} product{pastedRows.length === 1 ? '' : 's'}
+                </span>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setPasteText('');
+                      setPastedRows([]);
+                    }}
+                  >
+                    Clear
+                  </Button>
+                  <Button type="button" size="sm" onClick={handleSavePaste} disabled={savingPaste}>
+                    {savingPaste ? 'Syncing Menu...' : `Add / Update ${pastedRows.length} Products`}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Bulk CSV Upload Drawer */}
       {showCsv && (

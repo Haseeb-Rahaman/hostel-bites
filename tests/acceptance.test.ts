@@ -14,6 +14,7 @@ import { toPublicOrder, toPublicProduct } from '@/lib/data/projections';
 import { getMarketplaceCatalog, upsertSellerProductDemo } from '@/lib/data/repository';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { isSafeImageUrl, parseCsvLine, safeRedirectPath, sanitizeCsvCell } from '@/lib/security';
+import { parseWhatsappMenuText } from '@/lib/parse-whatsapp-menu';
 import { calculateProfitMetrics } from '@/lib/utils';
 
 function seedTestFixtures() {
@@ -552,5 +553,50 @@ describe('HostelBites Acceptance Tests (Tests 1–13)', () => {
       '5',
       'Cheese, chili',
     ]);
+  });
+
+  it('TEST 15 — WhatsApp / text menu parser extracts snacks & categories while ignoring room/note/contact noise', () => {
+    const raw = `
+      Kashyap Aids Jr
+      RNo. 623 Ai Ds
+      Night snacks available
+
+      * Red Lay's
+      * Dark Green Lay's - ₹20
+      * Light Green Lay's
+      * Kurkure Masala Munch (x15) Rs 20
+      * Munch Max
+      * Jim Jam biscuit
+      * Pepsi
+
+      Note: Noodles new stock will be available Tomorrow
+      Rno. 622
+      Contact:
+      9892490593
+      7987019255 Edited 11:03 pm
+    `;
+
+    const items = parseWhatsappMenuText(raw, {
+      defaultSellingPrice: 25,
+      defaultBuyingCost: 15,
+      defaultStock: 10,
+    });
+
+    expect(items.map((i) => i.name)).toEqual([
+      "Red Lay's",
+      "Dark Green Lay's",
+      "Light Green Lay's",
+      'Kurkure Masala Munch',
+      'Munch Max',
+      'Jim Jam biscuit',
+      'Pepsi',
+    ]);
+    expect(items.find((i) => i.name === "Dark Green Lay's")?.selling_price).toBe(20);
+    expect(items.find((i) => i.name === 'Kurkure Masala Munch')?.stock_quantity).toBe(15);
+    expect(items.find((i) => i.name === 'Kurkure Masala Munch')?.selling_price).toBe(20);
+    expect(items.find((i) => i.name === 'Munch Max')?.category).toBe('chocolates');
+    expect(items.find((i) => i.name === 'Pepsi')?.category).toBe('drinks');
+    expect(items.find((i) => i.name === "Red Lay's")?.category).toBe('snacks');
+    expect(items.find((i) => i.name === "Red Lay's")?.selling_price).toBe(25);
   });
 });

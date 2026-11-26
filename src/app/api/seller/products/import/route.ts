@@ -6,13 +6,14 @@ import { getActiveBackend, upsertSellerProduct } from '@/lib/data/repository';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
 const rowSchema = z.object({
-  name: z.string().min(2),
-  category: z.string().optional().default('other-food'),
-  buying_cost: z.number().nonnegative(),
-  selling_price: z.number().nonnegative(),
-  stock_quantity: z.number().int().nonnegative(),
-  low_stock_threshold: z.number().int().nonnegative().default(5),
-  description: z.string().optional().default(''),
+  name: z.string().min(2).max(120),
+  category: z.string().max(60).optional().default('other-food'),
+  buying_cost: z.number().nonnegative().max(100_000),
+  selling_price: z.number().nonnegative().max(100_000),
+  stock_quantity: z.number().int().nonnegative().max(100_000),
+  low_stock_threshold: z.number().int().nonnegative().max(10_000).default(5),
+  description: z.string().max(500).optional().default(''),
+  preserve_existing_pricing: z.boolean().optional().default(false),
 });
 
 export async function POST(req: Request) {
@@ -32,9 +33,10 @@ export async function POST(req: Request) {
     const body = await req.json();
     const rows: unknown[] = Array.isArray(body.rows) ? body.rows : [];
     if (rows.length > 200) {
-      return NextResponse.json({ error: 'CSV import is limited to 200 rows per upload' }, { status: 400 });
+      return NextResponse.json({ error: 'Import is limited to 200 rows per upload' }, { status: 400 });
     }
     const duplicateMode: 'skip' | 'update' = body.duplicateMode === 'update' ? 'update' : 'skip';
+    const disableUnlisted = body.disableUnlisted === true;
 
     const { mode, supabase } = await getActiveBackend();
     let categoriesList = getDemoDb().categories;
@@ -53,7 +55,8 @@ export async function POST(req: Request) {
       existingList.map((p) => [p.name.trim().toLowerCase(), p])
     );
 
-    const summary = { created: 0, updated: 0, skipped: 0, errors: [] as string[] };
+    const summary = { created: 0, updated: 0, skipped: 0, disabled: 0, errors: [] as string[] };
+    const touchedIds = new Set<string>();
 
     for (let i = 0; i < rows.length; i++) {
       const parsed = rowSchema.safeParse(rows[i]);
@@ -67,27 +70,30 @@ export async function POST(req: Request) {
           c.name.toLowerCase() === r.category.trim().toLowerCase() ||
           c.slug.toLowerCase() === r.category.trim().toLowerCase()
       );
-      const existing = existingByName.get(r.name.trim().toLowerCase());
+      const key = r.name.trim().toLowerCase();
+      const existing = existingByName.get(key);
 
       if (existing) {
+        touchedIds.add(existing.id);
         if (duplicateMode === 'skip') {
           summary.skipped++;
           continue;
         }
-        await upsertSellerProduct(store.id, user.id, {
+        const saved = await upsertSellerProduct(store.id, user.id, {
           id: existing.id,
           name: r.name,
           description: r.description || existing.description,
           category_id: cat?.id || existing.category_id,
-          buying_cost: r.buying_cost,
-          selling_price: r.selling_price,
+          buying_cost: r.preserve_existing_pricing ? existing.buying_cost : r.buying_cost,
+          selling_price: r.preserve_existing_pricing ? existing.selling_price : r.selling_price,
           stock_quantity: r.stock_quantity,
           low_stock_threshold: r.low_stock_threshold,
           is_available: true,
         });
+        existingByName.set(key, saved);
         summary.updated++;
       } else {
-        await upsertSellerProduct(store.id, user.id, {
+        const created = await upsertSellerProduct(store.id, user.id, {
           name: r.name,
           description: r.description,
           category_id: cat?.id || categoriesList[0]?.id || null,
@@ -97,7 +103,28 @@ export async function POST(req: Request) {
           low_stock_threshold: r.low_stock_threshold,
           is_available: true,
         });
+        existingByName.set(key, created);
+        touchedIds.add(created.id);
         summary.created++;
+      }
+    }
+
+    if (disableUnlisted && touchedIds.size > 0) {
+      for (const prod of existingList) {
+        if (!touchedIds.has(prod.id) && prod.is_available) {
+          await upsertSellerProduct(store.id, user.id, {
+            id: prod.id,
+            name: prod.name,
+            description: prod.description,
+            category_id: prod.category_id,
+            buying_cost: prod.buying_cost,
+            selling_price: prod.selling_price,
+            stock_quantity: prod.stock_quantity,
+            low_stock_threshold: prod.low_stock_threshold,
+            is_available: false,
+          });
+          summary.disabled++;
+        }
       }
     }
 
