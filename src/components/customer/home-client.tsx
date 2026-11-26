@@ -9,6 +9,7 @@ import { CustomerShell } from '@/components/customer/customer-shell';
 import { StoreCard } from '@/components/customer/store-card';
 import { ProductCard } from '@/components/customer/product-card';
 import { FoodTruckShowcase } from '@/components/customer/food-truck';
+import { BurritoToggle } from '@/components/ui/burrito-toggle';
 import { Button } from '@/components/ui/primitives';
 import { useCampusLocation, useRealtime } from '@/components/providers/app-providers';
 import { cn } from '@/lib/utils';
@@ -207,10 +208,18 @@ export function HomeClient({
           </div>
 
           {/* Filter pills */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
             <span className="text-xs font-mono font-bold text-[#3B332B] mr-1">Filters:</span>
+            <label className="inline-flex items-center gap-2 px-3 py-1 rounded-none border-2 border-[#000000] bg-[#a9cfbe] text-xs font-black uppercase cursor-pointer shadow-[3px_3px_0px_#000000]">
+              <span>Open Now</span>
+              <BurritoToggle
+                checked={openNow}
+                onChange={setOpenNow}
+                ariaLabel="Filter open stores now"
+                scale={0.28}
+              />
+            </label>
             {[
-              { label: 'Open Now', active: openNow, toggle: () => setOpenNow(!openNow) },
               { label: 'Pickup', active: pickupOnly, toggle: () => setPickupOnly(!pickupOnly) },
               { label: 'Delivery', active: deliveryOnly, toggle: () => setDeliveryOnly(!deliveryOnly) },
               { label: 'Under ₹50', active: under50, toggle: () => setUnder50(!under50) },

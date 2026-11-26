@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { AlertTriangle, ArrowUpRight, Bell, CheckCircle2, PauseCircle, Power } from 'lucide-react';
 import { toast } from 'sonner';
 import { SellerShell } from '@/components/seller/seller-shell';
+import { BurritoToggle } from '@/components/ui/burrito-toggle';
 import { Badge, Button } from '@/components/ui/primitives';
 import { Order, SellerAnalyticsSummary, SellerStore } from '@/types/domain';
 import { formatINR } from '@/lib/utils';
@@ -58,7 +59,18 @@ export default function SellerDashboardPage() {
         </div>
 
         {store && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-2.5 border-[3px] border-[#000000] bg-[#a9cfbe] px-3 py-1.5 shadow-[4px_4px_0px_#000000] cursor-pointer">
+              <span className="text-xs font-black uppercase text-[#000000]">
+                {store.is_open ? 'Store Open' : 'Store Closed'}
+              </span>
+              <BurritoToggle
+                checked={store.is_open && !store.is_paused}
+                onChange={(checked) => toggleStoreState({ is_open: checked, is_paused: false })}
+                ariaLabel="Toggle store open or closed"
+                scale={0.32}
+              />
+            </label>
             <Button
               size="sm"
               variant={store.is_open && !store.is_paused ? 'primary' : 'secondary'}

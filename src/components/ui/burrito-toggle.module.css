@@ -1,0 +1,405 @@
+.root {
+  --bt-scale: 0.4;
+  position: relative;
+  display: inline-block;
+  width: calc(300px * var(--bt-scale));
+  height: calc(125px * var(--bt-scale));
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  z-index: 9;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.input:disabled {
+  cursor: not-allowed;
+}
+
+.wrap {
+  width: 300px;
+  height: 125px;
+  border-radius: 75px;
+  border: 3px solid #000000;
+  box-shadow: 0 0 30px 1px rgba(120, 179, 152, 0.55);
+  background: #ffffff;
+  position: relative;
+  transform: scale(var(--bt-scale));
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+.wrapper {
+  width: 110px;
+  height: 110px;
+  position: absolute;
+  left: 5px;
+  top: 4.5px;
+  transform: translateX(0);
+  transition: 1.5s ease-in-out;
+  transition-delay: 1.25s;
+}
+
+.cheese,
+.lettuce,
+.tomatoes {
+  width: 80%;
+  height: 80%;
+  z-index: 1;
+  position: absolute;
+  border-radius: 100%;
+  top: 10%;
+  left: 10%;
+  overflow: hidden;
+}
+
+.cheese {
+  max-width: 65%;
+}
+
+.lettuce {
+  transform: rotate(0deg);
+  margin-top: -5px;
+  filter: hue-rotate(40deg);
+}
+
+.tomato {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  background:
+    radial-gradient(circle at left, #eb5158 7px, rgba(255, 255, 255, 0) 7px),
+    radial-gradient(circle at left, #e5242d 10px, rgba(255, 255, 255, 0) 10px);
+  left: 20px;
+  top: 20px;
+  transform: scale(0);
+}
+
+.tomato:nth-of-type(1) {
+  animation-delay: 0.1s;
+}
+.tomato:nth-of-type(2) {
+  left: 40px;
+  top: 40px;
+  animation-delay: 0.2s;
+}
+.tomato:nth-of-type(3) {
+  left: 50px;
+  top: 20px;
+  background:
+    radial-gradient(circle at right, #eb5158 7px, rgba(255, 255, 255, 0) 7px),
+    radial-gradient(circle at right, #e5242d 10px, rgba(255, 255, 255, 0) 10px);
+  animation-delay: 0.3s;
+}
+.tomato:nth-of-type(4) {
+  left: 10px;
+  top: 55px;
+  background:
+    radial-gradient(circle at right, #eb5158 7px, rgba(255, 255, 255, 0) 7px),
+    radial-gradient(circle at right, #e5242d 10px, rgba(255, 255, 255, 0) 10px);
+  animation-delay: 0.4s;
+}
+.tomato:nth-of-type(5) {
+  left: 45px;
+  top: 55px;
+  background:
+    radial-gradient(circle at right, #eb5158 7px, rgba(255, 255, 255, 0) 7px),
+    radial-gradient(circle at right, #e5242d 10px, rgba(255, 255, 255, 0) 10px);
+  animation-delay: 0.5s;
+}
+
+.shred {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 0 0 100% 0;
+  border: 2px solid;
+  left: 20px;
+  top: 20px;
+  border-color: rgba(255, 255, 255, 0) rgba(255, 255, 255, 0) #ffc635 rgba(255, 255, 255, 0);
+  transform: translateY(-150px);
+}
+
+.shred:nth-of-type(1n) {
+  border-radius: 0 100% 0 0;
+  border-color: rgba(255, 255, 255, 0) #ffc635 rgba(255, 255, 255, 0) rgba(255, 255, 255, 0);
+  left: 17px;
+  margin-top: 5px;
+}
+.shred:nth-of-type(2n) {
+  border-radius: 0 100% 0 0;
+  border-color: rgba(255, 255, 255, 0) #ffc635 rgba(255, 255, 255, 0) rgba(255, 255, 255, 0);
+  left: 35px;
+  margin-top: 5px;
+}
+.shred:nth-of-type(3n) {
+  border-radius: 100% 0 0 0;
+  border-color: #ffc635 rgba(255, 255, 255, 0) rgba(255, 255, 255, 0) rgba(255, 255, 255, 0);
+  left: 50px;
+  margin-top: -2px;
+}
+.shred:nth-of-type(4n) {
+  border-radius: 0 0 0 100%;
+  border-color: rgba(255, 255, 255, 0) rgba(255, 255, 255, 0) rgba(255, 255, 255, 0) #ffc635;
+  left: 65px;
+}
+.shred:nth-of-type(5n) {
+  border-radius: 100% 0 0 0;
+  border-color: #ffc635 rgba(255, 255, 255, 0) rgba(255, 255, 255, 0) rgba(255, 255, 255, 0);
+  left: 30px;
+  margin-top: 5px;
+}
+.shred:nth-of-type(6n) {
+  border-radius: 0 100% 0 0;
+  border-color: rgba(255, 255, 255, 0) #ffc635 rgba(255, 255, 255, 0) rgba(255, 255, 255, 0);
+  left: 5px;
+  margin-top: -5px;
+}
+.shred:nth-of-type(7n) {
+  border-radius: 100% 0 0 0;
+  border-color: #ffc635 rgba(255, 255, 255, 0) rgba(255, 255, 255, 0) rgba(255, 255, 255, 0);
+  left: 46px;
+  margin-top: -2px;
+}
+
+.lettuce .shred {
+  opacity: 0.5;
+}
+
+.beans {
+  width: 80%;
+  height: 80%;
+  z-index: 1;
+  position: absolute;
+  border-radius: 100%;
+  top: 10%;
+  left: 10%;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 0.25s ease-in-out;
+  transition-delay: 2s;
+}
+
+.beans::before {
+  content: '';
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  bottom: 0;
+  left: 0;
+  background: #826343;
+  border-radius: 100%;
+  box-shadow:
+    10px 5px rgba(255, 255, 255, 0),
+    5px -10px rgba(255, 255, 255, 0),
+    12px -7px rgba(255, 255, 255, 0),
+    20px -20px rgba(255, 255, 255, 0),
+    17px -22px rgba(255, 255, 255, 0),
+    30px -17px rgba(255, 255, 255, 0),
+    27px -22px rgba(255, 255, 255, 0),
+    13px -80px rgba(255, 255, 255, 0),
+    24px -40px rgba(255, 255, 255, 0),
+    10px -15px rgba(255, 255, 255, 0),
+    30px -82px rgba(255, 255, 255, 0),
+    35px -82px rgba(255, 255, 255, 0),
+    70px -72px rgba(255, 255, 255, 0),
+    60px -52px rgba(255, 255, 255, 0);
+  z-index: 1;
+  transition: 0.2s ease-in-out;
+  transition-delay: 0.2s;
+}
+
+.beans::after {
+  content: '';
+  position: absolute;
+  width: 95%;
+  height: 95%;
+  border-radius: 100%;
+  background: #91704b;
+  z-index: 0;
+  top: 2.5%;
+  left: 2.5%;
+  clip-path: polygon(0 0, 100% 0, 100% 0, 0 0);
+  transition: 0.4s ease-in-out;
+}
+
+.tortilla {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  background: #ece4d3;
+  z-index: 0;
+  border-radius: 100%;
+  transform-origin: 100% 50%;
+}
+
+.tortilla:nth-of-type(2) {
+  z-index: 2;
+  background: rgba(255, 255, 255, 0);
+}
+
+.roll {
+  position: absolute;
+  width: 150%;
+  height: 100%;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  border-radius: 100%;
+  background: linear-gradient(to right, #bfa773, #e1d5ba);
+  transform: translateX(-100%);
+}
+
+/* Checked animations */
+.input:checked ~ .wrap .wrapper {
+  transform: translateX(175px);
+}
+
+.input:checked ~ .wrap .beans {
+  animation: beanroll 2.5s ease-in-out 1 forwards;
+  opacity: 0;
+}
+
+.input:checked ~ .wrap .beans::before {
+  box-shadow:
+    10px 5px #826343,
+    5px -10px #826343,
+    12px -7px #826343,
+    20px -20px #826343,
+    17px -22px #826343,
+    30px -17px #826343,
+    27px -22px #826343,
+    13px -80px #826343,
+    24px -40px #826343,
+    10px -15px #91704b,
+    30px -82px #91704b,
+    35px -82px #91704b,
+    70px -72px #826343,
+    60px -52px #826343;
+}
+
+.input:checked ~ .wrap .beans::after {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
+}
+
+.input:checked ~ .wrap .tortilla {
+  animation: rollup 2.5s ease-in-out 1 forwards;
+}
+
+.input:checked ~ .wrap .tortilla .roll {
+  animation: rollup2 2.5s ease-in-out 1 forwards;
+}
+
+.input:checked ~ .wrap .cheese,
+.input:checked ~ .wrap .lettuce,
+.input:checked ~ .wrap .tomatoes {
+  animation: beanroll 2.5s ease-in-out 1 forwards;
+}
+
+.input:checked ~ .wrap .cheese .shred {
+  animation: cheesedrop 2.5s ease-out 1 forwards;
+}
+
+.input:checked ~ .wrap .lettuce .shred {
+  animation: lettucedrop 2.5s ease-out 1 forwards;
+}
+
+.input:checked ~ .wrap .tomatoes .tomato {
+  animation: grow 2.5s ease-out 1 forwards;
+}
+
+@keyframes grow {
+  0%,
+  20%,
+  30% {
+    transform: scale(0);
+  }
+  40% {
+    transform: scale(1.1);
+  }
+  45%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes cheesedrop {
+  0% {
+    transform: translateY(-150px);
+  }
+  20%,
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes lettucedrop {
+  0% {
+    transform: translateY(-150px);
+  }
+  30%,
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes beanroll {
+  0% {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
+  }
+  60% {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
+    transform: scale(1) scaleY(1);
+  }
+  80% {
+    clip-path: polygon(55% 0, 100% 0, 100% 100%, 55% 100%);
+    transform: scaleY(1.05);
+  }
+  100% {
+    clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%);
+    transform: scaleY(1.05);
+  }
+}
+
+@keyframes rollup {
+  0% {
+    transform: scaleX(1);
+    border-radius: 100% / 100%;
+  }
+  60% {
+    transform: scaleX(1) translateX(0px);
+    border-radius: 100% / 100%;
+    box-shadow: inset 0px 0 2px 0 #e1d5ba, 0 0 0 0 rgba(0, 0, 0, 0.5);
+  }
+  80% {
+    transform: scaleX(0.5) translateX(-25px);
+    border-radius: 100% / 20% 100% 100% 20%;
+    box-shadow: inset 3px 0 5px 5px #e1d5ba, -10px 0 30px -5px rgba(0, 0, 0, 0.05);
+  }
+  100% {
+    transform: scaleX(0.35) translateX(-75px);
+    border-radius: 100% / 20%;
+    box-shadow: inset 3px 0 5px 15px #e1d5ba, -10px 0 30px -5px rgba(0, 0, 0, 0.05);
+  }
+}
+
+@keyframes rollup2 {
+  0%,
+  50% {
+    transform: translateX(-100%) scaleX(1);
+  }
+  100% {
+    transform: translateX(-20%) scaleX(1.5);
+  }
+}
+
