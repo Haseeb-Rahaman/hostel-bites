@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { cookies } from 'next/headers';
 import { isSupabaseConfigured } from '@/lib/env';
@@ -9,10 +10,29 @@ import { Profile, SellerStore, UserRole } from '@/types/domain';
 
 const DEMO_COOKIE_NAME = 'hb_demo_session';
 const SECRET_FILE_PATH = path.join(process.cwd(), '.data', 'hb-session-secret');
+const TMP_SECRET_FILE_PATH = path.join(os.tmpdir(), 'hostelbites', 'hb-session-secret');
 
 const globalForSecret = globalThis as unknown as {
   __hbSessionSecret?: string;
 };
+
+function readOrWriteSecretFile(filePath: string): string | null {
+  try {
+    if (fs.existsSync(filePath)) {
+      const existing = fs.readFileSync(filePath, 'utf8').trim();
+      if (existing.length >= 32) return existing;
+    }
+    const generated = crypto.randomBytes(32).toString('hex');
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(filePath, generated, { encoding: 'utf8', mode: 0o600 });
+    return generated;
+  } catch {
+    return null;
+  }
+}
 
 function getSessionSecret(): string {
   const envSecret = process.env.AUTH_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -22,31 +42,29 @@ function getSessionSecret(): string {
     return 'vitest-ephemeral-session-secret';
   }
 
+  // On serverless hosts (e.g. Netlify) without AUTH_SECRET, derive a consistent
+  // HMAC key from ADMIN_PASSWORD so cookies verify across all Lambda containers.
+  if (process.env.ADMIN_PASSWORD) {
+    return crypto
+      .createHash('sha256')
+      .update(`hostelbites-session-v1:${process.env.ADMIN_PASSWORD}`)
+      .digest('hex');
+  }
+
   if (globalForSecret.__hbSessionSecret) {
     return globalForSecret.__hbSessionSecret;
   }
 
-  try {
-    if (fs.existsSync(SECRET_FILE_PATH)) {
-      const existing = fs.readFileSync(SECRET_FILE_PATH, 'utf8').trim();
-      if (existing.length >= 32) {
-        globalForSecret.__hbSessionSecret = existing;
-        return existing;
-      }
-    }
-    const generated = crypto.randomBytes(32).toString('hex');
-    const dir = path.dirname(SECRET_FILE_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(SECRET_FILE_PATH, generated, { encoding: 'utf8', mode: 0o600 });
-    globalForSecret.__hbSessionSecret = generated;
-    return generated;
-  } catch {
-    const fallback = crypto.randomBytes(32).toString('hex');
-    globalForSecret.__hbSessionSecret = fallback;
-    return fallback;
+  const persisted =
+    readOrWriteSecretFile(SECRET_FILE_PATH) || readOrWriteSecretFile(TMP_SECRET_FILE_PATH);
+  if (persisted) {
+    globalForSecret.__hbSessionSecret = persisted;
+    return persisted;
   }
+
+  const fallback = crypto.randomBytes(32).toString('hex');
+  globalForSecret.__hbSessionSecret = fallback;
+  return fallback;
 }
 
 export function signDemoToken(userId: string): string {

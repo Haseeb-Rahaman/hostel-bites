@@ -21,6 +21,7 @@ interface AuthContextValue {
   user: Profile | null;
   store: SellerStore | null;
   loading: boolean;
+  hasPlatformAdmin: boolean | null;
   refreshAuth: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -47,6 +48,7 @@ const AuthContext = createContext<AuthContextValue>({
   user: null,
   store: null,
   loading: true,
+  hasPlatformAdmin: null,
   refreshAuth: async () => {},
   logout: async () => {},
 });
@@ -111,6 +113,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Profile | null>(null);
   const [store, setStore] = useState<SellerStore | null>(null);
   const [loading, setLoading] = useState(true);
+  const [hasPlatformAdmin, setHasPlatformAdmin] = useState<boolean | null>(null);
 
   const [cart, setCart] = useState<CartState>(EMPTY_CART);
   const [pendingSwitch, setPendingSwitch] = useState<{ product: PublicProduct; quantity: number } | null>(null);
@@ -125,6 +128,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         const data = await res.json();
         setUser(data.user || null);
         setStore(data.store || null);
+        setHasPlatformAdmin(
+          typeof data.hasPlatformAdmin === 'boolean' ? data.hasPlatformAdmin : null
+        );
       }
     } catch {
       // ignore
@@ -268,7 +274,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const subtotal = cart.items.reduce((acc, i) => acc + i.product.selling_price * i.quantity, 0);
 
   return (
-    <AuthContext.Provider value={{ user, store, loading, refreshAuth, logout }}>
+    <AuthContext.Provider value={{ user, store, loading, hasPlatformAdmin, refreshAuth, logout }}>
       <LocationContext.Provider value={{ campusId, hostelId, setCampusId, setHostelId }}>
         <CartContext.Provider
           value={{ cart, totalItems, subtotal, addToCart, replaceCart, updateQuantity, removeFromCart, clearCart }}

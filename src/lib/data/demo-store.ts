@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { EventEmitter } from 'events';
 import {
@@ -136,6 +137,7 @@ export function verifyPassword(password: string, stored: string | undefined): bo
 }
 
 const DATA_FILE_PATH = path.join(process.cwd(), '.data', 'hostelbites-db.json');
+const TMP_DATA_FILE_PATH = path.join(os.tmpdir(), 'hostelbites', 'hostelbites-db.json');
 
 function isTestEnv(): boolean {
   return Boolean(process.env.VITEST || process.env.NODE_ENV === 'test');
@@ -163,19 +165,65 @@ function ensureConfiguredAdmin(db: DemoDatabase): void {
       created_at: new Date().toISOString(),
     });
     db.passwords[adminEmail] = hashPassword(adminPassword);
+  } else if (
+    existing.role === 'platform_admin' &&
+    !verifyPassword(adminPassword, db.passwords[adminEmail])
+  ) {
+    db.passwords[adminEmail] = hashPassword(adminPassword);
+  }
+}
+
+export function bootstrapInitialAdminDemo(input: {
+  email: string;
+  password: string;
+  full_name: string;
+}): Profile {
+  const db = getDemoDb();
+  if (db.profiles.some((p) => p.role === 'platform_admin')) {
+    throw new Error('Platform Admin is already configured');
+  }
+  const normalizedEmail = input.email.trim().toLowerCase();
+  if (db.profiles.some((p) => p.email.toLowerCase() === normalizedEmail)) {
+    throw new Error('An account with this email already exists');
+  }
+  const profile: Profile = {
+    id: 'user-platform-admin',
+    email: normalizedEmail,
+    full_name: input.full_name.trim(),
+    phone: '+91 90000 00000',
+    role: 'platform_admin',
+    default_campus_id: db.campuses[0]?.id || null,
+    default_hostel_id: null,
+    default_block: '',
+    default_room: '',
+    is_restricted: false,
+    restriction_reason: '',
+    created_at: new Date().toISOString(),
+  };
+  db.profiles.push(profile);
+  db.passwords[normalizedEmail] = hashPassword(input.password);
+  persistDemoDb();
+  return profile;
+}
+
+function writeDbFile(filePath: string, payload: string): boolean {
+  try {
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(filePath, payload, 'utf8');
+    return true;
+  } catch {
+    return false;
   }
 }
 
 export function persistDemoDb(): void {
   if (isTestEnv() || !globalForDemo.__hostelbitesDemoDb) return;
-  try {
-    const dir = path.dirname(DATA_FILE_PATH);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(DATA_FILE_PATH, JSON.stringify(globalForDemo.__hostelbitesDemoDb, null, 2), 'utf8');
-  } catch {
-    // Ignore persistence failures on read-only environments
+  const serialized = JSON.stringify(globalForDemo.__hostelbitesDemoDb, null, 2);
+  if (!writeDbFile(DATA_FILE_PATH, serialized)) {
+    writeDbFile(TMP_DATA_FILE_PATH, serialized);
   }
 }
 
@@ -184,23 +232,28 @@ const globalForDemo = globalThis as unknown as {
   __hostelbitesEmitter?: EventEmitter;
 };
 
+function readDbFile(filePath: string): DemoDatabase | null {
+  if (!fs.existsSync(filePath)) return null;
+  try {
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = JSON.parse(raw) as DemoDatabase;
+    if (parsed && Array.isArray(parsed.campuses) && Array.isArray(parsed.hostels)) {
+      if (!Array.isArray(parsed.coffeeSupports)) {
+        parsed.coffeeSupports = [];
+      }
+      return parsed;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function getDemoDb(): DemoDatabase {
   if (!globalForDemo.__hostelbitesDemoDb) {
-    let loaded: DemoDatabase | null = null;
-    if (!isTestEnv() && fs.existsSync(DATA_FILE_PATH)) {
-      try {
-        const raw = fs.readFileSync(DATA_FILE_PATH, 'utf8');
-        const parsed = JSON.parse(raw) as DemoDatabase;
-        if (parsed && Array.isArray(parsed.campuses) && Array.isArray(parsed.hostels)) {
-          if (!Array.isArray(parsed.coffeeSupports)) {
-            parsed.coffeeSupports = [];
-          }
-          loaded = parsed;
-        }
-      } catch {
-        loaded = null;
-      }
-    }
+    const loaded = isTestEnv()
+      ? null
+      : readDbFile(DATA_FILE_PATH) || readDbFile(TMP_DATA_FILE_PATH);
     globalForDemo.__hostelbitesDemoDb = loaded || createSeedDatabase();
     ensureConfiguredAdmin(globalForDemo.__hostelbitesDemoDb);
   }
