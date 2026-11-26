@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getCoffeeSupportSummaryDemo, recordCoffeeSupportDemo } from '@/lib/data/demo-store';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { isSafeImageUrl } from '@/lib/security';
 
 const createCoffeeSchema = z.object({
   supporter_name: z.string().trim().min(2, 'Enter your name or nickname').max(40),
@@ -9,6 +10,12 @@ const createCoffeeSchema = z.object({
   coffee_type: z.enum(['espresso', 'midnight_fuel']).default('espresso'),
   cups: z.number().int().min(1).max(20).default(1),
   upi_reference: z.string().trim().max(80).optional().default(''),
+  payment_proof_url: z
+    .string()
+    .trim()
+    .min(1, 'Payment screenshot is required')
+    .max(1_600_000, 'Screenshot is too large')
+    .refine((v) => isSafeImageUrl(v), 'Invalid payment screenshot'),
   game_score: z.number().int().min(0).max(5000).optional().default(0),
   note: z.string().trim().max(140).optional().default(''),
 });
@@ -22,7 +29,7 @@ export async function POST(req: Request) {
     const rl = checkRateLimit(`coffee:${getClientIp(req)}`, 20, 60_000);
     if (!rl.allowed) {
       return NextResponse.json(
-        { error: 'Too many brews! Please wait a moment and try again.' },
+        { error: 'Too many submissions! Please wait a moment and try again.' },
         { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } }
       );
     }
@@ -40,9 +47,8 @@ export async function POST(req: Request) {
     return NextResponse.json(result, { status: 201 });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to record coffee support' },
+      { error: err instanceof Error ? err.message : 'Failed to submit coffee support' },
       { status: 400 }
     );
   }
 }
-

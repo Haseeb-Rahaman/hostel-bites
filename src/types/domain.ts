@@ -291,6 +291,7 @@ export interface PlatformSettings {
 
 export type CoffeeType = 'espresso' | 'midnight_fuel';
 export type CoffeeSupportMode = 'upi_tip';
+export type CoffeeVerificationStatus = 'pending' | 'verified' | 'rejected';
 
 export interface CoffeeSupportEntry {
   id: string;
@@ -301,10 +302,18 @@ export interface CoffeeSupportEntry {
   amount_inr: number;
   support_mode: CoffeeSupportMode;
   upi_reference: string;
+  payment_proof_url: string;
+  status: CoffeeVerificationStatus;
+  verified_at?: string | null;
   game_score: number;
   note: string;
   created_at: string;
 }
+
+export type PublicCoffeeSupportEntry = Omit<
+  CoffeeSupportEntry,
+  'payment_proof_url' | 'upi_reference'
+>;
 
 export interface CoffeeTopSupporter {
   supporter_name: string;
@@ -317,9 +326,10 @@ export interface CoffeeSupportSummary {
   total_cups: number;
   total_supporters: number;
   total_amount_inr: number;
+  pending_count: number;
   developer_name: string;
   developer_upi_id: string;
-  entries: CoffeeSupportEntry[];
+  entries: PublicCoffeeSupportEntry[];
   top_supporters: CoffeeTopSupporter[];
 }
 

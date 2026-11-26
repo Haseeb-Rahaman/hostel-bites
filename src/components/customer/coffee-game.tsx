@@ -6,19 +6,23 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Coffee,
   Copy,
   ExternalLink,
   Flame,
   Gamepad2,
+  ImagePlus,
   Play,
   RotateCcw,
   Sparkles,
+  Trash2,
   Trophy,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth, useRealtime } from '@/components/providers/app-providers';
 import { Badge, Button, Input, Textarea } from '@/components/ui/primitives';
+import { processImageFileToDataUrl } from '@/lib/image-upload';
 import {
   COFFEE_MENU,
   COFFEE_MENU_LIST,
@@ -93,6 +97,9 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
   const [nameTouched, setNameTouched] = useState(false);
   const [hostelTag, setHostelTag] = useState('');
   const [upiReference, setUpiReference] = useState('');
+  const [paymentProofUrl, setPaymentProofUrl] = useState('');
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [submittedPending, setSubmittedPending] = useState(false);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [copiedUpi, setCopiedUpi] = useState(false);
@@ -378,8 +385,34 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
     }
   };
 
+  const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingProof(true);
+    try {
+      const dataUrl = await processImageFileToDataUrl(file, {
+        maxDataUrlLength: 1_450_000,
+        primaryDim: 1200,
+        primaryQuality: 0.8,
+        fallbackDim: 900,
+        fallbackQuality: 0.55,
+      });
+      setPaymentProofUrl(dataUrl);
+      toast.success('Payment screenshot attached');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not process screenshot');
+    } finally {
+      setUploadingProof(false);
+      e.target.value = '';
+    }
+  };
+
   const handleSendCoffee = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!paymentProofUrl) {
+      toast.error('Please upload your UPI payment screenshot first');
+      return;
+    }
     if (!effectiveSupporterName.trim() || effectiveSupporterName.trim().length < 2) {
       toast.error('Please enter your name or nickname');
       return;
@@ -396,20 +429,23 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
           coffee_type: coffeeType,
           cups,
           upi_reference: upiReference.trim(),
+          payment_proof_url: paymentProofUrl,
           game_score: lastScore,
           note: note.trim(),
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || 'Failed to record coffee');
+        toast.error(data.error || 'Failed to submit coffee');
         return;
       }
       setSummary(data.summary);
+      setPaymentProofUrl('');
       setNote('');
       setUpiReference('');
+      setSubmittedPending(true);
       toast.success(
-        `Thanks ${effectiveSupporterName.trim()}! +${cups} ${selectedMenu.label} added to the Dev Coffee Counter!`
+        `Thanks ${effectiveSupporterName.trim()}! Submitted for verification — it will appear live once verified.`
       );
     } catch {
       toast.error('Network error while recording coffee');
@@ -754,6 +790,47 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
               </div>
             </div>
 
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-[#000000]">
+                Payment Screenshot * <span className="font-normal text-[#3B332B]">(Required for verification)</span>
+              </label>
+              {!paymentProofUrl ? (
+                <label className="flex items-center justify-center gap-2 border-[2px] border-dashed border-[#000000] bg-[#FDF6EC] px-4 py-3 text-xs font-bold uppercase text-[#000000] cursor-pointer hover:bg-[#F1B84A] transition-colors">
+                  <ImagePlus className="h-4 w-4" />
+                  <span>{uploadingProof ? 'Processing...' : 'Upload UPI Payment Screenshot *'}</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={handleProofUpload}
+                    disabled={uploadingProof}
+                    className="sr-only"
+                  />
+                </label>
+              ) : (
+                <div className="border-2 border-[#000000] bg-[#FDF6EC] p-2.5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={paymentProofUrl}
+                      alt="Uploaded UPI payment screenshot"
+                      className="h-14 w-14 object-cover border border-[#000000] shrink-0"
+                    />
+                    <div className="text-xs min-w-0">
+                      <div className="font-bold text-[#000000]">Screenshot Attached</div>
+                      <div className="text-[#3B332B] truncate">Ready to submit for verification</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentProofUrl('')}
+                    className="inline-flex items-center gap-1 border-2 border-[#000000] bg-[#E6753E] px-2.5 py-1 text-xs font-bold uppercase text-[#000000] cursor-pointer shrink-0"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Remove
+                  </button>
+                </div>
+              )}
+            </div>
+
             <div>
               <label className="block text-[11px] text-[#3B332B] mb-1">
                 UPI Reference / UTR (optional)
@@ -761,10 +838,23 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
               <Input
                 value={upiReference}
                 onChange={(e) => setUpiReference(e.target.value)}
-                placeholder="e.g. 429188273612"
+                placeholder="e.g. 429188273612 (optional)"
               />
             </div>
           </div>
+
+          {submittedPending && (
+            <div className="border-2 border-[#000000] bg-[#62CEB9] p-3 flex items-start gap-2.5 text-xs text-[#000000]">
+              <Clock className="h-4 w-4 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-black uppercase">Payment Submitted for Verification!</div>
+                <p className="mt-0.5">
+                  Thank you! Once the developer verifies your screenshot, your coffee will go live on
+                  the counter &amp; Coffee Wall.
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Supporter details */}
           <div className="grid sm:grid-cols-2 gap-3">
@@ -855,9 +945,16 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
         </div>
 
         <div className="lg:col-span-7 brutal-card p-5 bg-[#FDF6EC] space-y-3">
-          <h2 className="font-black text-base uppercase">
-            Live Coffee Wall ({summary.entries.length})
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-black text-base uppercase">
+              Verified Coffee Wall ({summary.entries.length})
+            </h2>
+            {summary.pending_count > 0 && (
+              <Badge variant="warning">
+                {summary.pending_count} awaiting verification
+              </Badge>
+            )}
+          </div>
           {summary.entries.length === 0 ? (
             <p className="text-xs text-[#3B332B]">
               Every coffee bought shows up here immediately for the whole hostel to see.

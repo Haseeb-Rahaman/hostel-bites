@@ -10,6 +10,7 @@ import {
   CoffeeSupportSummary,
   CoffeeTopSupporter,
   CoffeeType,
+  CoffeeVerificationStatus,
   FulfilmentMethod,
   Hostel,
   InventoryEvent,
@@ -20,6 +21,7 @@ import {
   PaymentMethod,
   PlatformSettings,
   Profile,
+  PublicCoffeeSupportEntry,
   SellerAnalyticsSummary,
   SellerExpense,
   SellerProduct,
@@ -840,16 +842,35 @@ export function setStoreApprovalDemo(
   return store;
 }
 
+function toPublicCoffeeEntry(entry: CoffeeSupportEntry): PublicCoffeeSupportEntry {
+  return {
+    id: entry.id,
+    supporter_name: entry.supporter_name,
+    hostel_tag: entry.hostel_tag,
+    coffee_type: entry.coffee_type,
+    cups: entry.cups,
+    amount_inr: entry.amount_inr,
+    support_mode: entry.support_mode,
+    status: entry.status ?? 'verified',
+    verified_at: entry.verified_at ?? null,
+    game_score: entry.game_score,
+    note: entry.note,
+    created_at: entry.created_at,
+  };
+}
+
 export function getCoffeeSupportSummaryDemo(): CoffeeSupportSummary {
   const db = getDemoDb();
-  const entries = db.coffeeSupports || [];
+  const allEntries = db.coffeeSupports || [];
+  const verifiedEntries = allEntries.filter((e) => (e.status ?? 'verified') === 'verified');
+  const pendingCount = allEntries.filter((e) => e.status === 'pending').length;
 
   let totalCups = 0;
   let totalAmountInr = 0;
   const distinctSupporters = new Set<string>();
   const leaderboard = new Map<string, CoffeeTopSupporter>();
 
-  for (const entry of entries) {
+  for (const entry of verifiedEntries) {
     totalCups += entry.cups;
     totalAmountInr += entry.amount_inr;
 
@@ -878,11 +899,17 @@ export function getCoffeeSupportSummaryDemo(): CoffeeSupportSummary {
     total_cups: totalCups,
     total_supporters: distinctSupporters.size,
     total_amount_inr: totalAmountInr,
+    pending_count: pendingCount,
     developer_name: db.settings.developer_name?.trim() || 'HostelBites Dev',
     developer_upi_id: (db.settings.developer_upi_id ?? 'hr.dev@ptyes').trim(),
-    entries: entries.slice(0, 40),
+    entries: verifiedEntries.slice(0, 40).map(toPublicCoffeeEntry),
     top_supporters: topSupporters,
   };
+}
+
+export function listAdminCoffeeSupportsDemo(): CoffeeSupportEntry[] {
+  const db = getDemoDb();
+  return [...(db.coffeeSupports || [])];
 }
 
 export function recordCoffeeSupportDemo(input: {
@@ -891,12 +918,28 @@ export function recordCoffeeSupportDemo(input: {
   coffee_type: CoffeeType;
   cups: number;
   upi_reference?: string;
+  payment_proof_url: string;
   game_score?: number;
   note?: string;
-}): { entry: CoffeeSupportEntry; summary: CoffeeSupportSummary } {
+}): { entry: PublicCoffeeSupportEntry; summary: CoffeeSupportSummary } {
   const db = getDemoDb();
   if (!Array.isArray(db.coffeeSupports)) {
     db.coffeeSupports = [];
+  }
+
+  const cleanProof = input.payment_proof_url.trim();
+  if (!cleanProof) {
+    throw new Error('Payment screenshot is required');
+  }
+
+  const cleanUtr = (input.upi_reference || '').trim();
+  if (cleanUtr) {
+    const duplicate = db.coffeeSupports.some(
+      (e) => e.status !== 'rejected' && e.upi_reference.trim().toLowerCase() === cleanUtr.toLowerCase()
+    );
+    if (duplicate) {
+      throw new Error('This UPI reference ID has already been submitted');
+    }
   }
 
   const menuItem = COFFEE_MENU[input.coffee_type] || COFFEE_MENU.espresso;
@@ -911,19 +954,55 @@ export function recordCoffeeSupportDemo(input: {
     cups: safeCups,
     amount_inr: amountInr,
     support_mode: 'upi_tip',
-    upi_reference: (input.upi_reference || '').trim(),
+    upi_reference: cleanUtr,
+    payment_proof_url: cleanProof,
+    status: 'pending',
+    verified_at: null,
     game_score: Math.max(0, Math.floor(input.game_score || 0)),
     note: (input.note || '').trim(),
     created_at: new Date().toISOString(),
   };
 
   db.coffeeSupports.unshift(entry);
-  emitRealtimeEvent('coffee', { type: 'coffee_bought', entryId: entry.id, cups: entry.cups });
+  emitRealtimeEvent('coffee', { type: 'coffee_submitted', entryId: entry.id, cups: entry.cups });
   persistDemoDb();
 
   return {
-    entry,
+    entry: toPublicCoffeeEntry(entry),
     summary: getCoffeeSupportSummaryDemo(),
   };
+}
+
+export function verifyCoffeeSupportDemo(
+  entryId: string,
+  status: Extract<CoffeeVerificationStatus, 'verified' | 'rejected'>,
+  adminId: string
+): CoffeeSupportEntry {
+  const db = getDemoDb();
+  const entry = (db.coffeeSupports || []).find((e) => e.id === entryId);
+  if (!entry) {
+    throw new Error('Coffee support entry not found');
+  }
+
+  entry.status = status;
+  entry.verified_at = status === 'verified' ? new Date().toISOString() : null;
+
+  db.auditLogs.unshift({
+    id: uid('audit'),
+    actor_id: adminId,
+    action: `coffee_${status}`,
+    entity_type: 'coffee_support',
+    entity_id: entry.id,
+    details: {
+      supporter_name: entry.supporter_name,
+      cups: entry.cups,
+      amount_inr: entry.amount_inr,
+    },
+    created_at: new Date().toISOString(),
+  });
+
+  emitRealtimeEvent('coffee', { type: `coffee_${status}`, entryId: entry.id });
+  persistDemoDb();
+  return entry;
 }
 

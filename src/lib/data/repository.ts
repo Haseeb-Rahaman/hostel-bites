@@ -668,6 +668,7 @@ export async function getPlatformOverview(): Promise<{
   gross_sales: number;
   cancelled_orders: number;
   open_complaints: number;
+  pending_coffee_count: number;
   stores: SellerStore[];
   orders: Order[];
   customers: Profile[];
@@ -721,6 +722,7 @@ export async function getPlatformOverview(): Promise<{
       gross_sales: completed.reduce((acc, o) => acc + o.total, 0),
       cancelled_orders: typedOrders.filter((o) => o.status === 'cancelled' || o.status === 'rejected').length,
       open_complaints: typedTickets.filter((t) => t.status === 'open' || t.status === 'in_progress').length,
+      pending_coffee_count: (getDemoDb().coffeeSupports || []).filter((c) => c.status === 'pending').length,
       stores: typedStores,
       orders: typedOrders,
       customers,
@@ -756,6 +758,7 @@ export function getPlatformOverviewDemo() {
     gross_sales: completed.reduce((acc, o) => acc + o.total, 0),
     cancelled_orders: db.orders.filter((o) => o.status === 'cancelled' || o.status === 'rejected').length,
     open_complaints: db.tickets.filter((t) => t.status === 'open' || t.status === 'in_progress').length,
+    pending_coffee_count: (db.coffeeSupports || []).filter((c) => c.status === 'pending').length,
     stores: db.stores,
     orders: db.orders,
     customers,

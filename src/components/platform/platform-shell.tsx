@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   BarChart3,
+  Coffee,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { href: '/platform/orders', label: 'Orders', icon: ShoppingBag },
   { href: '/platform/customers', label: 'Customers', icon: Users },
   { href: '/platform/complaints', label: 'Complaints', icon: LifeBuoy },
+  { href: '/platform/coffee', label: 'Coffee Tips', icon: Coffee },
   { href: '/platform/analytics', label: 'Trends & Audit', icon: BarChart3 },
   { href: '/platform/settings', label: 'Settings', icon: Settings },
 ];

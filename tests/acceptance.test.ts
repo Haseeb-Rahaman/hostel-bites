@@ -11,6 +11,7 @@ import {
   resetDemoDb,
   setStoreApprovalDemo,
   transitionOrderStatusDemo,
+  verifyCoffeeSupportDemo,
 } from '@/lib/data/demo-store';
 import { toPublicOrder, toPublicProduct } from '@/lib/data/projections';
 import { getMarketplaceCatalog, upsertSellerProductDemo } from '@/lib/data/repository';
@@ -602,18 +603,32 @@ describe('HostelBites Acceptance Tests (Tests 1–13)', () => {
     expect(items.find((i) => i.name === "Red Lay's")?.selling_price).toBe(25);
   });
 
-  it('TEST 16 — Developer Coffee counter tracks UPI coffee purchases, game scores, and leaderboard', () => {
+  it('TEST 16 — Developer Coffee requires screenshot, optional unique UTR, and admin verification', () => {
+    const sampleProof = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAoMBgQmR2S8AAAAASUVORK5CYII=';
+
+    expect(() =>
+      recordCoffeeSupportDemo({
+        supporter_name: 'Arjun',
+        coffee_type: 'espresso',
+        cups: 1,
+        payment_proof_url: '',
+      })
+    ).toThrow(/screenshot/i);
+
     const first = recordCoffeeSupportDemo({
       supporter_name: 'Arjun',
       hostel_tag: 'Boys Hostel',
       coffee_type: 'espresso',
       cups: 2,
-      upi_reference: 'UTR111',
+      payment_proof_url: sampleProof,
       game_score: 145,
       note: 'Great app!',
     });
+    expect(first.entry.status).toBe('pending');
     expect(first.entry.amount_inr).toBe(50);
-    expect(first.summary.total_cups).toBe(2);
+    // Pending entries are NOT counted publicly until verified
+    expect(first.summary.total_cups).toBe(0);
+    expect(first.summary.pending_count).toBe(1);
 
     const second = recordCoffeeSupportDemo({
       supporter_name: 'Riya',
@@ -621,16 +636,35 @@ describe('HostelBites Acceptance Tests (Tests 1–13)', () => {
       coffee_type: 'midnight_fuel',
       cups: 3,
       upi_reference: 'UTR999',
+      payment_proof_url: sampleProof,
       game_score: 0,
       note: 'Midnight coding fuel!',
     });
     expect(second.entry.amount_inr).toBe(99 * 3);
 
+    // Duplicate UTR blocked while non-rejected
+    expect(() =>
+      recordCoffeeSupportDemo({
+        supporter_name: 'Copycat',
+        coffee_type: 'espresso',
+        cups: 1,
+        upi_reference: 'utr999',
+        payment_proof_url: sampleProof,
+      })
+    ).toThrow(/already been submitted/i);
+
+    verifyCoffeeSupportDemo(first.entry.id, 'verified', 'user-admin-1');
+    verifyCoffeeSupportDemo(second.entry.id, 'verified', 'user-admin-1');
+
     const summary = getCoffeeSupportSummaryDemo();
     expect(summary.total_cups).toBe(5);
     expect(summary.total_supporters).toBe(2);
+    expect(summary.pending_count).toBe(0);
     expect(summary.total_amount_inr).toBe(50 + 297);
     expect(summary.top_supporters[0].supporter_name).toBe('Riya');
     expect(summary.top_supporters[0].total_cups).toBe(3);
+    // Public entries must not leak proof URLs or UTRs
+    expect('payment_proof_url' in summary.entries[0]).toBe(false);
+    expect('upi_reference' in summary.entries[0]).toBe(false);
   });
 });

@@ -18,6 +18,7 @@ interface OverviewData {
   gross_sales: number;
   cancelled_orders: number;
   open_complaints: number;
+  pending_coffee_count?: number;
   stores: SellerStore[];
   auditLogs: AdminAuditLog[];
 }
@@ -58,6 +59,21 @@ export default function PlatformOverviewPage() {
               </div>
               <Link href="/platform/sellers">
                 <Button size="sm">Review Applications →</Button>
+              </Link>
+            </div>
+          )}
+
+          {(data.pending_coffee_count ?? 0) > 0 && (
+            <div className="brutal-card p-4 border-[#000000] bg-[#62CEB9] flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <AlertCircle className="h-5 w-5 text-[#000000]" />
+                <span className="text-sm font-bold text-[#000000]">
+                  {data.pending_coffee_count} developer coffee payment
+                  {data.pending_coffee_count === 1 ? '' : 's'} waiting for screenshot verification.
+                </span>
+              </div>
+              <Link href="/platform/coffee">
+                <Button size="sm">Verify Screenshots →</Button>
               </Link>
             </div>
           )}
