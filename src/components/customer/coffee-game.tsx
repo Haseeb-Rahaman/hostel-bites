@@ -702,39 +702,58 @@ export function CoffeeGame({ initialSummary }: { initialSummary: CoffeeSupportSu
           </div>
 
           {/* UPI Tip Box */}
-          <div className="border-2 border-[#000000] bg-[#FFF9EB] p-3 space-y-2.5">
+          <div className="border-2 border-[#000000] bg-[#FFF9EB] p-3 space-y-3">
             <div className="flex items-center justify-between text-xs font-black">
               <span>Total Coffee Tip:</span>
               <span className="font-mono text-base">{formatINR(tipTotalInr)}</span>
             </div>
-            {summary.developer_upi_id ? (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2 border-2 border-[#000000] bg-[#FDF6EC] px-2.5 py-1.5 text-xs">
-                  <span className="font-mono font-bold truncate">{summary.developer_upi_id}</span>
-                  <button
-                    type="button"
-                    onClick={copyUpi}
-                    className="inline-flex items-center gap-1 font-black uppercase text-[11px] shrink-0 cursor-pointer hover:underline"
-                  >
-                    {copiedUpi ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                    {copiedUpi ? 'Copied' : 'Copy'}
-                  </button>
+
+            <div className="flex flex-col sm:flex-row items-center gap-3 border-2 border-[#000000] bg-[#FDF6EC] p-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/developer-upi-qr.jpg"
+                alt="Developer UPI QR Code"
+                className="h-36 w-36 object-contain border-2 border-[#000000] bg-[#FFFFFF] p-1 shrink-0"
+              />
+              <div className="space-y-2 text-xs min-w-0 flex-1 text-center sm:text-left">
+                <div className="font-black uppercase text-[#000000]">
+                  Scan &amp; Pay {formatINR(tipTotalInr)} via Any UPI App
                 </div>
-                <div className="flex flex-wrap gap-2 items-center">
-                  <a
-                    href={upiDeepLink}
-                    className="inline-flex items-center gap-1.5 border-2 border-[#000000] bg-[#62CEB9] px-3 py-1.5 text-xs font-black uppercase text-[#000000] shadow-[2px_2px_0px_#000000] hover:bg-[#F1B84A]"
-                  >
-                    Pay {formatINR(tipTotalInr)} in UPI App <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </div>
+                <p className="text-[11px] text-[#3B332B]">
+                  Works with GPay, PhonePe, Paytm, BHIM, or any UPI scanner. After paying, enter
+                  your name below to join the Coffee Wall!
+                </p>
+                {summary.developer_upi_id && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between gap-2 border-2 border-[#000000] bg-[#FFF9EB] px-2.5 py-1 text-xs">
+                      <span className="font-mono font-bold truncate">
+                        {summary.developer_upi_id}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={copyUpi}
+                        className="inline-flex items-center gap-1 font-black uppercase text-[11px] shrink-0 cursor-pointer hover:underline"
+                      >
+                        {copiedUpi ? (
+                          <Check className="h-3.5 w-3.5" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        {copiedUpi ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <a
+                      href={upiDeepLink}
+                      className="inline-flex items-center gap-1.5 border-2 border-[#000000] bg-[#62CEB9] px-3 py-1.5 text-xs font-black uppercase text-[#000000] shadow-[2px_2px_0px_#000000] hover:bg-[#F1B84A]"
+                    >
+                      Pay {formatINR(tipTotalInr)} in UPI App{' '}
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                )}
               </div>
-            ) : (
-              <p className="text-[11px] text-[#92400E]">
-                Developer UPI ID is not configured in Platform Settings yet — ask the admin to add
-                their UPI ID in Platform Settings to enable instant UPI deep links.
-              </p>
-            )}
+            </div>
+
             <div>
               <label className="block text-[11px] text-[#3B332B] mb-1">
                 UPI Reference / UTR (optional)
