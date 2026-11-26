@@ -10,6 +10,7 @@ import { ParkRideCanvas } from '@/components/customer/park-ride-canvas';
 import { useAuth, useCart } from '@/components/providers/app-providers';
 import { Badge, Button, Input, Select, Textarea } from '@/components/ui/primitives';
 import { Campus, FulfilmentMethod, Hostel, PaymentMethod, SellerStore } from '@/types/domain';
+import { processImageFileToDataUrl } from '@/lib/image-upload';
 import { formatINR } from '@/lib/utils';
 
 export default function CheckoutPage() {
@@ -34,58 +35,22 @@ export default function CheckoutPage() {
   const [uploadingProof, setUploadingProof] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const compressImage = (img: HTMLImageElement, maxDim: number, quality: number): string => {
-    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(img.width * scale));
-    canvas.height = Math.max(1, Math.round(img.height * scale));
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return '';
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', quality);
-  };
-
   const handleScreenshotChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
-      toast.error('Please select a PNG, JPG, or WebP screenshot');
-      e.target.value = '';
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('Screenshot must be under 10 MB');
-      e.target.value = '';
-      return;
-    }
     setUploadingProof(true);
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onerror = () => reject(new Error('Failed to read image'));
-        reader.onload = () => {
-          const rawUrl = String(reader.result || '');
-          const img = new Image();
-          img.onload = () => {
-            let compressed = compressImage(img, 1200, 0.8);
-            if (compressed.length > 1_350_000) {
-              compressed = compressImage(img, 900, 0.55);
-            }
-            resolve(compressed || rawUrl);
-          };
-          img.onerror = () => reject(new Error('Unsupported image format'));
-          img.src = rawUrl;
-        };
-        reader.readAsDataURL(file);
+      const dataUrl = await processImageFileToDataUrl(file, {
+        maxDataUrlLength: 1_450_000,
+        primaryDim: 1200,
+        primaryQuality: 0.8,
+        fallbackDim: 900,
+        fallbackQuality: 0.55,
       });
-      if (dataUrl.length > 1_450_000) {
-        toast.error('Screenshot is still too large after compression. Please crop or use a smaller image.');
-        return;
-      }
       setPaymentProofUrl(dataUrl);
       toast.success('Payment screenshot attached');
-    } catch {
-      toast.error('Could not process screenshot');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not process screenshot');
     } finally {
       setUploadingProof(false);
       e.target.value = '';

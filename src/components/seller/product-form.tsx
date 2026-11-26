@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calculator, Save } from 'lucide-react';
+import { Calculator, ImagePlus, Save, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, Input, Select, Textarea } from '@/components/ui/primitives';
 import { Category, SellerProduct } from '@/types/domain';
+import { processImageFileToDataUrl } from '@/lib/image-upload';
 import { calculateProfitMetrics, formatINR } from '@/lib/utils';
 
 export function ProductForm({
@@ -31,7 +32,30 @@ export function ProductForm({
     String(initialProduct?.low_stock_threshold ?? 5)
   );
   const [isAvailable, setIsAvailable] = useState(initialProduct?.is_available ?? true);
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImage(true);
+    try {
+      const dataUrl = await processImageFileToDataUrl(file, {
+        maxDataUrlLength: 450_000,
+        primaryDim: 900,
+        primaryQuality: 0.82,
+        fallbackDim: 640,
+        fallbackQuality: 0.62,
+      });
+      setImageUrl(dataUrl);
+      toast.success('Product image uploaded');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not process image');
+    } finally {
+      setUploadingImage(false);
+      e.target.value = '';
+    }
+  };
 
   const numBuy = Number(buyingCost) || 0;
   const numSell = Number(sellingPrice) || 0;
@@ -118,13 +142,76 @@ export function ProductForm({
                 placeholder="Hot masala noodles with..."
               />
             </div>
-            <div className="sm:col-span-2">
-              <label className="block text-xs text-[#3B332B] mb-1">Image URL (optional)</label>
-              <Input
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="Leave blank to show item name text"
-              />
+            <div className="sm:col-span-2 space-y-2.5">
+              <label className="block text-xs text-[#3B332B]">Product Image (optional)</label>
+
+              {imageUrl.trim() ? (
+                <div className="border-2 border-[#000000] bg-[#FDF6EC] p-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={imageUrl.trim()}
+                      alt={name.trim() || 'Product preview'}
+                      className="h-16 w-16 object-cover border-2 border-[#000000] bg-[#FFFFFF] shrink-0"
+                    />
+                    <div className="text-xs min-w-0">
+                      <div className="font-bold text-[#000000]">
+                        {imageUrl.startsWith('data:image/') ? 'Uploaded Image Ready' : 'Image URL Preview'}
+                      </div>
+                      <div className="text-[#3B332B] truncate max-w-[260px]">
+                        {imageUrl.startsWith('data:image/')
+                          ? 'Stored directly with your product'
+                          : imageUrl.trim()}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <label className="inline-flex items-center gap-1.5 border-2 border-[#000000] bg-[#F1B84A] px-2.5 py-1.5 text-xs font-bold uppercase text-[#000000] cursor-pointer hover:bg-[#62CEB9] transition-colors">
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      <span>{uploadingImage ? 'Uploading...' : 'Replace'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        onChange={handleImageUpload}
+                        disabled={uploadingImage}
+                        className="sr-only"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setImageUrl('')}
+                      className="inline-flex items-center gap-1 border-2 border-[#000000] bg-[#E6753E] px-2.5 py-1.5 text-xs font-bold uppercase text-[#000000] cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Remove
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <label className="flex items-center justify-center gap-2 border-[2px] border-dashed border-[#000000] bg-[#FDF6EC] px-4 py-3 text-xs font-bold uppercase text-[#000000] cursor-pointer hover:bg-[#F1B84A] transition-colors">
+                  <ImagePlus className="h-4 w-4" />
+                  <span>{uploadingImage ? 'Processing image...' : 'Upload Product Image (PNG, JPG, WebP)'}</span>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={handleImageUpload}
+                    disabled={uploadingImage}
+                    className="sr-only"
+                  />
+                </label>
+              )}
+
+              {!imageUrl.startsWith('data:image/') && (
+                <div>
+                  <label className="block text-[11px] text-[#3B332B] mb-1">
+                    Or paste Image URL (leave blank to show item name text)
+                  </label>
+                  <Input
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    placeholder="https://... or leave blank"
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>
