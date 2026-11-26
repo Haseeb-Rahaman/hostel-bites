@@ -48,7 +48,20 @@ export async function POST(req: Request) {
 
     const db = getDemoDb();
     const user = db.profiles.find((p) => p.email.toLowerCase() === email.trim().toLowerCase());
-    if (!user || !verifyPassword(password, db.passwords[user.email.toLowerCase()] ?? db.passwords[user.email])) {
+    if (!user) {
+      const hasAdmin = db.profiles.some((p) => p.role === 'platform_admin');
+      if (!hasAdmin) {
+        return NextResponse.json(
+          {
+            error:
+              'No Platform Admin is configured on this deployment yet. Open /platform for initial setup or set ADMIN_EMAIL & ADMIN_PASSWORD in Netlify Env Vars.',
+          },
+          { status: 401 }
+        );
+      }
+      return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
+    }
+    if (!verifyPassword(password, db.passwords[user.email.toLowerCase()] ?? db.passwords[user.email])) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 
