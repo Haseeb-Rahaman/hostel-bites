@@ -41,8 +41,8 @@ export function ParkRideCanvas({
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
-    const width = Math.max(container.clientWidth, 1);
-    const height = Math.max(container.clientHeight, 1);
+    const width = container.clientWidth > 10 ? container.clientWidth : 480;
+    const height = container.clientHeight > 10 ? container.clientHeight : 260;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -842,7 +842,24 @@ export function ParkRideCanvas({
     const nearShoulder = new THREE.Vector3();
     const farShoulder = new THREE.Vector3();
 
+    let lastW = width;
+    let lastH = height;
+
+    function syncSize(nextW: number, nextH: number) {
+      if (nextW < 10 || nextH < 10) return;
+      if (nextW === lastW && nextH === lastH) return;
+      lastW = nextW;
+      lastH = nextH;
+      camera.aspect = nextW / nextH;
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(cameraFraming / Math.min(camera.aspect, 1)));
+      camera.updateProjectionMatrix();
+      renderer.setSize(nextW, nextH, false);
+    }
+
     function animate() {
+      if (container) {
+        syncSize(container.clientWidth, container.clientHeight);
+      }
       timer.update();
       const elapsed = timer.getElapsed();
       const phase = elapsed * pedalSpeed;
@@ -931,12 +948,7 @@ export function ParkRideCanvas({
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
-      const nextW = Math.max(entry.contentRect.width, 1);
-      const nextH = Math.max(entry.contentRect.height, 1);
-      camera.aspect = nextW / nextH;
-      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(cameraFraming / Math.min(camera.aspect, 1)));
-      camera.updateProjectionMatrix();
-      renderer.setSize(nextW, nextH, false);
+      syncSize(Math.round(entry.contentRect.width), Math.round(entry.contentRect.height));
     });
     resizeObserver.observe(container);
 
@@ -971,14 +983,14 @@ export function ParkRideCanvas({
   return (
     <div
       ref={containerRef}
-      className={`hb-pr-stage ${fullScreen ? 'hb-pr-fullscreen' : ''}`}
+      className={`hb-pr-stage relative w-full h-full overflow-hidden ${fullScreen ? 'hb-pr-fullscreen' : ''}`}
     >
       {webglError ? (
         <div className="h-full w-full flex items-center justify-center p-6 text-center text-sm font-bold text-[#222222]">
           WebGL 3D preview is unavailable in this browser context.
         </div>
       ) : (
-        <canvas ref={canvasRef} className="hb-pr-canvas" />
+        <canvas ref={canvasRef} className="hb-pr-canvas block w-full h-full" />
       )}
 
       <div className="hb-pr-hud">

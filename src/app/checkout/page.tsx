@@ -1,28 +1,16 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, Clock, ImagePlus, Maximize2, QrCode, Trash2, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomerShell } from '@/components/customer/customer-shell';
+import { ParkRideCanvas } from '@/components/customer/park-ride-canvas';
 import { useAuth, useCart } from '@/components/providers/app-providers';
 import { Badge, Button, Input, Select, Textarea } from '@/components/ui/primitives';
 import { Campus, FulfilmentMethod, Hostel, PaymentMethod, SellerStore } from '@/types/domain';
 import { formatINR } from '@/lib/utils';
-
-const ParkRideCanvas = dynamic(
-  () => import('@/components/customer/park-ride-canvas').then((m) => m.ParkRideCanvas),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="h-full w-full flex items-center justify-center bg-[#dce9df] text-xs font-bold uppercase text-[#222222]">
-        Loading 3D Delivery Ride...
-      </div>
-    ),
-  }
-);
 
 export default function CheckoutPage() {
   const router = useRouter();

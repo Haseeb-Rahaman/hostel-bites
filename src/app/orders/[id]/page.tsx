@@ -1,28 +1,16 @@
 'use client';
 
 import React, { use, useCallback, useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Clock, Maximize2, PackageCheck, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { CustomerShell } from '@/components/customer/customer-shell';
+import { ParkRideCanvas } from '@/components/customer/park-ride-canvas';
 import { PaymentProofViewer } from '@/components/customer/payment-proof-viewer';
 import { Badge, Button } from '@/components/ui/primitives';
 import { Order, OrderStatus } from '@/types/domain';
 import { formatINR } from '@/lib/utils';
 import { useRealtime } from '@/components/providers/app-providers';
-
-const ParkRideCanvas = dynamic(
-  () => import('@/components/customer/park-ride-canvas').then((m) => m.ParkRideCanvas),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="h-full w-full flex items-center justify-center bg-[#dce9df] text-xs font-bold uppercase text-[#222222]">
-        Loading 3D Delivery Ride...
-      </div>
-    ),
-  }
-);
 
 const DELIVERY_STAGES: Array<{ key: OrderStatus; label: string }> = [
   { key: 'pending_acceptance', label: 'Pending Acceptance' },
