@@ -86,3 +86,6 @@ npm start
 1. Push the repository to GitHub and import into Vercel.
 2. Add the environment variables from `.env.local` in Vercel Project Settings.
 3. Deploy — Next.js App Router API routes and PWA manifest will build automatically.
+
+
+AWS off-campus referal code : XNM5XR
